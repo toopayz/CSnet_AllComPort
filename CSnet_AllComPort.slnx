@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CoreCOM.Console/CoreCOM.Console.csproj" />
+  <Project Path="CoreCOM.WinForm/CoreCOM.WinForm.csproj" />
+  <Project Path="CoreCOM/CoreCOM.csproj" />
+</Solution>
