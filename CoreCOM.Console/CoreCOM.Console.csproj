@@ -7,4 +7,18 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Remove="Config\com.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Config\com.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CoreCOM\CoreCOM.csproj" />
+  </ItemGroup>
+
 </Project>

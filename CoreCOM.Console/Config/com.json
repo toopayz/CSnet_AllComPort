@@ -1,0 +1,21 @@
+﻿{
+  "ComPort": {
+    "PortName": "COM3",
+    "BaudRate": 9600,
+    "DataBits": 8,
+    "Parity": "None",
+    "StopBits": "One",
+    "Handshake": "None",
+    "ReadTimeout": 1000,
+    "WriteTimeout": 1000,
+    "Terminator": "CRLF",
+    "CommunicationMode": "Text"
+  },
+  "Commands": [
+    "START",
+    "STOP",
+    "RESET",
+    "STATUS?",
+    "MEASURE"
+  ]
+}

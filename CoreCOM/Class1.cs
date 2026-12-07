@@ -1,7 +1,6 @@
-﻿namespace CoreCOM
-{
-    public class Class1
-    {
+namespace CoreCOM;
 
-    }
+public class Class1
+{
+
 }
