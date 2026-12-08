@@ -15,4 +15,5 @@ public class ComPortSettings
     public int WriteTimeout { get; set; } = 1000;
     public ComTerminator Terminator { get; set; } = ComTerminator.CRLF;
     public CommunicationMode CommunicationMode { get; set; } = CommunicationMode.Text;
+    public string EncodingName { get; set; } = "UTF-8";
 }
