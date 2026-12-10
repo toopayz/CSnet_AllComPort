@@ -1,0 +1,51 @@
+
+using CoreCOM.Interfaces;
+using CoreCOM.Models;
+using CoreCOM.Services;
+
+await using ComConnectionManager manager = new();
+
+ComPortSettings settings3 = new() { PortName = "COM3", BaudRate = 9600 };
+ComPortSettings settings5 = new() { PortName = "COM5", BaudRate = 9600 };
+ComPortSettings settings99 = new() { PortName = "COM99", BaudRate = 9600 };
+
+IComPortService com3 = manager.CreateConnection("Device3", settings3);
+IComPortService com5 = manager.CreateConnection("Device5", settings5);
+IComPortService com99 = manager.CreateConnection("Device99", settings99);
+
+// Subscribe to receive events
+com3.DataReceived += (_, e) => Console.WriteLine($"[COM3] Received: {Convert.ToHexString(e.Data)}");
+com5.DataReceived += (_, e) => Console.WriteLine($"[COM5] Received: {Convert.ToHexString(e.Data)}");
+
+// Subscribe to errors
+com3.ErrorOccurred += (_, e) => Console.WriteLine($"[COM3] ERROR: {e.Exception.Message}");
+com5.ErrorOccurred += (_, e) => Console.WriteLine($"[COM5] ERROR: {e.Exception.Message}");
+com99.ErrorOccurred += (_, e) => Console.WriteLine($"[COM99] ERROR: {e.Exception.Message}");
+
+// Open valid connections
+await com3.OpenAsync();
+await com5.OpenAsync();
+
+Console.WriteLine($"COM3: {com3.State}");
+Console.WriteLine($"COM5: {com5.State}");
+
+// Attempt invalid connection
+try
+{
+    await com99.OpenAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"COM99 failed as expected: {ex.Message}");
+}
+
+Console.WriteLine($"COM99: {com99.State}");
+
+// Test remaining valid connections
+await com3.SendTextAsync("ISOLATION-COM3");
+await com5.SendTextAsync("ISOLATION-COM5");
+
+await Task.Delay(2000);
+
+Console.WriteLine($"Final COM3: {com3.State}");
+Console.WriteLine($"Final COM5: {com5.State}");

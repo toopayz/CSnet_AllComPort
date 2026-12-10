@@ -1,126 +1,66 @@
-
+using CoreCOM.Interfaces;
+using CoreCOM.Models;
 using CoreCOM.Services;
-using CoreCOM.Configuration;
 
-string configPath = Path.Combine(AppContext.BaseDirectory, "Config", "com.json");
+//  ----------------------------------------------------------------------------------------
+await using ComConnectionManager manager = new();
 
-var loader = new ComConfigurationLoader();
-
-ComConfiguration? config;
-
-try
+ComPortSettings settings3 = new()
 {
-    Console.WriteLine($"Configuration location: {configPath}");
-    config = loader.Load(configPath);
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"Configuration loading failed: {ex}");
-    return;
-}
-
-if (config is null)
-{
-    Console.WriteLine("Configuration is empty.");
-    return;
-}
-
-List<string> errors = ComConfigurationValidator.Validate(config);
-
-if (errors.Count > 0)
-{
-    Console.WriteLine("Configuration validation failed:");
-
-    foreach (string error in errors)
-        Console.WriteLine($"- {error}");
-
-    return;
-}
-
-//  configuration loaded and validated successfully
-Console.WriteLine("Configuration loaded successfully.");
-Console.WriteLine();
-
-Console.WriteLine($"Port Name : {config.ComPort.PortName}");
-Console.WriteLine($"Baud Rate : {config.ComPort.BaudRate}");
-Console.WriteLine($"Data Bits : {config.ComPort.DataBits}");
-Console.WriteLine($"Terminator: {config.ComPort.Terminator}");
-Console.WriteLine($"Mode      : {config.ComPort.CommunicationMode}");
-
-Console.WriteLine();
-Console.WriteLine("Available Commands:");
-
-foreach (string command in config.Commands)
-    Console.WriteLine($"- {command}");
-
-Console.WriteLine();
-Console.WriteLine("Configuration test PASS.");
-
-//  create COM service instance
-await using var comService = new ComPortService("COM3-Test", config.ComPort);
-
-//  event subscribe to connection events
-comService.StateChanged += (_, e) =>
-{
-    Console.WriteLine($"Connection state: {e.PreviousState} -> {e.CurrentState}");
+    PortName = "COM3",
+    BaudRate = 9600
 };
 
-comService.DataReceived += (_, e) =>
+ComPortSettings settings4 = new()
 {
-    string hex = Convert.ToHexString(e.Data);
-    string text = System.Text.Encoding.UTF8.GetString(e.Data);
-
-    Console.WriteLine(
-        $"Received: Length={e.Data.Length}, HEX={hex}, TEXT=[{text}]");
+    PortName = "COM4",
+    BaudRate = 9600
 };
 
-comService.ErrorOccurred += (_, e) =>
+ComPortSettings settings5 = new()
 {
-    Console.WriteLine($"COM error: {e.Exception.Message}");
+    PortName = "COM5",
+    BaudRate = 9600
 };
 
-//  open and close COM port
-try
-{
-    await comService.OpenAsync();
-    Console.WriteLine($"Connection opened successfully. State: {comService.State}");
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"Failed to open COM3: {ex.Message}");
-}
+//  Create connections for COM3, COM4, and COM5
+IComPortService com3 = manager.CreateConnection("Device3", settings3);
+IComPortService com4 = manager.CreateConnection("Device4", settings4);
+IComPortService com5 = manager.CreateConnection("Device5", settings5);
 
-//  send a command to the COM port
-try
-{
-    await comService.SendTextAsync("STATUS?");
-    Console.WriteLine("Command sent: STATUS?");
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"Failed to send command: {ex.Message}");
-}
+Console.WriteLine($"Connections created: {manager.Connections.Count}");
 
-//  Wait before closing the connection to allow time for receiving data
+//  Subscribe to the DataReceived event for each connection
+com3.DataReceived += (_, e) => Console.WriteLine($"[COM3] Received: {Convert.ToHexString(e.Data)}");
+com4.DataReceived += (_, e) => Console.WriteLine($"[COM4] Received: {Convert.ToHexString(e.Data)}");
+com5.DataReceived += (_, e) => Console.WriteLine($"[COM5] Received: {Convert.ToHexString(e.Data)}");
+
+//  Open the connections
+await com3.OpenAsync();
+await com4.OpenAsync();
+await com5.OpenAsync();
+
+Console.WriteLine("Removing Device4...");
+await manager.RemoveConnectionAsync("Device4");
+
+Console.WriteLine($"COM3: {com3.State}");
+Console.WriteLine($"COM5: {com5.State}");
+//Console.WriteLine($"COM4: {com4.State}");
+Console.WriteLine($"Device4 exists: {manager.GetConnection("Device4") is not null}");
+
+//  Send test data to each connection
+//await com3.SendTextAsync("TEST-COM3");
+await com4.SendTextAsync("TEST-COM4");
+//await com5.SendTextAsync("TEST-COM5");
+
+await com3.SendTextAsync("AFTER-REMOVE-COM3");
+await com5.SendTextAsync("AFTER-REMOVE-COM5");
+
 await Task.Delay(2000);
 
-//  another test
-for (int i = 0; i < 3; i++)
-{
-    await comService.SendTextAsync($"TEST-{i + 1}");
-    await Task.Delay(200);
-}
+Console.WriteLine("Disposing manager...");
+await manager.DisposeAsync();
+Console.WriteLine($"COM3: {com3.State}");
+Console.WriteLine($"COM5: {com5.State}");
 
-//  close the connection
-try
-{
-    await comService.CloseAsync();
-    Console.WriteLine($"Connection closed successfully. State: {comService.State}");
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"Failed to close COM3: {ex.Message}");
-}
-
-
-//Console.ReadKey();
+Console.WriteLine("Program reached cleanup.");

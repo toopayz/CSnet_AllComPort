@@ -7,6 +7,7 @@ public sealed class ComConnectionManager : IComConnectionManager
 {
     //  ----------------------------------------------------------------------------------------
     private readonly Dictionary<string, IComPortService> _connections = [];
+    private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
     private readonly object _syncLock = new();
     private bool _disposed;
 
@@ -61,49 +62,69 @@ public sealed class ComConnectionManager : IComConnectionManager
     public async Task RemoveConnectionAsync(string connectionId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
-        cancellationToken.ThrowIfCancellationRequested();
-        IComPortService? connection;
 
-        lock (_syncLock)
+        await _lifecycleLock.WaitAsync(cancellationToken);
+
+        try
         {
-            if (!_connections.Remove(connectionId, out connection))
-                return;
-        }
+            IComPortService? connection;
 
-        await connection.DisposeAsync();
+            lock (_syncLock)
+            {
+                if (!_connections.Remove(connectionId, out connection))
+                    return;
+            }
+
+            await connection.DisposeAsync();
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
-        IComPortService[] connections;
+        await _lifecycleLock.WaitAsync();
 
-        lock (_syncLock)
+        try
         {
-            if (_disposed)
-                return;
+            IComPortService[] connections;
 
-            _disposed = true;
+            lock (_syncLock)
+            {
+                if (_disposed)
+                    return;
 
-            connections = [.. _connections.Values];
-            _connections.Clear();
+                _disposed = true;
+
+                connections = [.. _connections.Values];
+                _connections.Clear();
+            }
+
+            List<Exception> errors = [];
+
+            foreach (IComPortService connection in connections)
+            {
+                try
+                {
+                    await connection.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(ex);
+                }
+            }
+
+            if (errors.Count > 0)
+            {
+                throw new AggregateException("One or more COM connections failed to dispose.", errors);
+            }
         }
-
-        List<Exception> errors = [];
-
-        foreach (IComPortService connection in connections)
+        finally
         {
-            try
-            {
-                await connection.DisposeAsync();
-            }
-            catch (Exception ex)
-            {
-                errors.Add(ex);
-            }
+            _lifecycleLock.Release();
         }
-
-        if (errors.Count > 0)
-            throw new AggregateException("One or more COM connections failed to dispose.", errors);
     }
 
     //  ----------------------------------------------------------------------------------------
