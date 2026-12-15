@@ -2,7 +2,7 @@ namespace CoreCOM.Enums;
 
 public enum ComTerminator
 {
-    None,
+    NONE,
     CR,
     LF,
     CRLF

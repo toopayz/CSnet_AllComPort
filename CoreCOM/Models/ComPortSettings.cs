@@ -13,7 +13,9 @@ public class ComPortSettings
     public Handshake Handshake { get; set; } = Handshake.None;
     public int ReadTimeout { get; set; } = 1000;
     public int WriteTimeout { get; set; } = 1000;
+    public int MaxReceiveMessageSize { get; set; } = 65536;
     public ComTerminator Terminator { get; set; } = ComTerminator.CRLF;
+    public ComTerminator ReceiveTerminator { get; set; } = ComTerminator.CRLF;
     public CommunicationMode CommunicationMode { get; set; } = CommunicationMode.Text;
     public string EncodingName { get; set; } = "UTF-8";
 }

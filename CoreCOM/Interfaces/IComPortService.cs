@@ -9,6 +9,7 @@ public interface IComPortService : IAsyncDisposable
     string ConnectionId { get; }
     ComConnectionState State { get; }
     event EventHandler<ComDataReceivedEventArgs>? DataReceived;
+    event EventHandler<ComMessageReceivedEventArgs>? MessageReceived;
     event EventHandler<ComConnectionStateChangedEventArgs>? StateChanged;
     event EventHandler<ComErrorEventArgs>? ErrorOccurred;
     Task OpenAsync(CancellationToken cancellationToken = default);

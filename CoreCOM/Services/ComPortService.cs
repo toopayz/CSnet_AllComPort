@@ -17,6 +17,9 @@ public sealed class ComPortService : IComPortService
     private readonly object _stateLock = new();
     private readonly object _stateNotificationLock = new();
     private readonly Queue<ComConnectionStateChangedEventArgs> _pendingStateChanges = [];
+    private readonly object _receiveProcessingLock = new();
+    private readonly object _receiveBufferLock = new();
+    private readonly List<byte> _receiveBuffer = [];
     private bool _isDispatchingStateChanges;
     private ComConnectionState _state = ComConnectionState.Closed;
     private bool _disposed;
@@ -25,8 +28,12 @@ public sealed class ComPortService : IComPortService
     //  ----------------------------------------------------------------------------------------
     public string ConnectionId { get; }
     public string PortName => _settings.PortName;
-    public ComConnectionState State { get { lock (_stateLock) return _state; } }
+    public ComConnectionState State { get
+        {
+            lock (_stateLock) return _state;
+        }}
     public event EventHandler<ComDataReceivedEventArgs>? DataReceived;
+    public event EventHandler<ComMessageReceivedEventArgs>? MessageReceived;
     public event EventHandler<ComConnectionStateChangedEventArgs>? StateChanged;
     public event EventHandler<ComErrorEventArgs>? ErrorOccurred;
 
@@ -43,7 +50,6 @@ public sealed class ComPortService : IComPortService
             _state = newState;
 
             ComConnectionStateChangedEventArgs eventArgs = new(previousState, newState);
-
             lock (_stateNotificationLock)
             {
                 _pendingStateChanges.Enqueue(eventArgs);
@@ -59,14 +65,12 @@ public sealed class ComPortService : IComPortService
             {
                 return;
             }
-
             _isDispatchingStateChanges = true;
         }
 
         while (true)
         {
             ComConnectionStateChangedEventArgs? nextEvent;
-
             lock (_stateNotificationLock)
             {
                 if (_pendingStateChanges.Count == 0)
@@ -74,12 +78,10 @@ public sealed class ComPortService : IComPortService
                     _isDispatchingStateChanges = false;
                     return;
                 }
-
                 nextEvent = _pendingStateChanges.Dequeue();
             }
 
             Delegate[] handlers = StateChanged?.GetInvocationList() ?? [];
-
             foreach (Delegate subscriber in handlers)
             {
                 if (subscriber is not EventHandler<ComConnectionStateChangedEventArgs> handler)
@@ -102,51 +104,207 @@ public sealed class ComPortService : IComPortService
     {
         try
         {
-            byte[]? receivedData = null;
-
-            _lifecycleLock.Wait();
-
-            try
+            lock (_receiveProcessingLock)
             {
-                if (_disposed || !_serialPort.IsOpen)
+                byte[]? receivedData = null;
+                List<byte[]> messages = [];
+                bool overflowDetected = false;
+
+                _lifecycleLock.Wait();
+
+                try
+                {
+                    if (_disposed || !_serialPort.IsOpen)
+                        return;
+
+                    int bytesToRead = _serialPort.BytesToRead;
+
+                    if (bytesToRead <= 0)
+                        return;
+
+                    byte[] buffer = new byte[bytesToRead];
+                    int bytesRead = _serialPort.Read(buffer, 0, buffer.Length);
+
+                    if (bytesRead <= 0)
+                        return;
+
+                    if (bytesRead != buffer.Length)
+                        Array.Resize(ref buffer, bytesRead);
+
+                    receivedData = buffer;
+                    messages = ExtractCompleteMessages(receivedData, out overflowDetected);
+                }
+                finally
+                {
+                    _lifecycleLock.Release();
+                }
+
+                if (receivedData is null)
                     return;
 
-                int bytesToRead = _serialPort.BytesToRead;
+                RaiseDataReceived(receivedData);
 
-                if (bytesToRead <= 0)
-                    return;
+                foreach (byte[] message in messages)
+                {
+                    RaiseMessageReceived(message);
+                }
 
-                byte[] buffer = new byte[bytesToRead];
-
-                int bytesRead = _serialPort.Read(
-                    buffer,
-                    0,
-                    buffer.Length);
-
-                if (bytesRead <= 0)
-                    return;
-
-                if (bytesRead != buffer.Length)
-                    Array.Resize(ref buffer, bytesRead);
-
-                receivedData = buffer;
-            }
-            finally
-            {
-                _lifecycleLock.Release();
-            }
-
-            if (receivedData is not null)
-            {
-                DataReceived?.Invoke(
-                    this,
-                    new ComDataReceivedEventArgs(receivedData));
+                if (overflowDetected)
+                {
+                    RaiseError(new InvalidDataException(
+                        $"One or more received messages exceeded the maximum size of " +
+                        $"{_settings.MaxReceiveMessageSize} bytes. Oversized data was discarded."));
+                }
             }
         }
         catch (Exception ex)
         {
             RaiseError(ex);
         }
+    }
+
+    private void RaiseError(Exception exception)
+    {
+        Delegate[] handlers = ErrorOccurred?.GetInvocationList() ?? [];
+
+        foreach (Delegate subscriber in handlers)
+        {
+            if (subscriber is not EventHandler<ComErrorEventArgs> handler)
+                continue;
+
+            try
+            {
+                handler(this, new ComErrorEventArgs(exception));
+            }
+            catch
+            {
+                // Prevent subscriber exceptions from interrupting error notification.
+            }
+        }
+    }
+
+    private void RaiseDataReceived(byte[] data)
+    {
+        ComDataReceivedEventArgs eventArgs = new(data);
+        Delegate[] handlers = DataReceived?.GetInvocationList() ?? [];
+
+        foreach (Delegate subscriber in handlers)
+        {
+            if (subscriber is not EventHandler<ComDataReceivedEventArgs> handler)
+                continue;
+
+            try
+            {
+                handler(this, eventArgs);
+            }
+            catch (Exception ex)
+            {
+                RaiseError(ex);
+            }
+        }
+    }
+
+    private void RaiseMessageReceived(byte[] data)
+    {
+        ComMessageReceivedEventArgs eventArgs = new(data);
+        Delegate[] handlers = MessageReceived?.GetInvocationList() ?? [];
+
+        foreach (Delegate subscriber in handlers)
+        {
+            if (subscriber is not EventHandler<ComMessageReceivedEventArgs> handler)
+                continue;
+
+            try
+            {
+                handler(this, eventArgs);
+            }
+            catch (Exception ex)
+            {
+                RaiseError(ex);
+            }
+        }
+    }
+
+    private static byte[] GetTerminatorBytes(ComTerminator terminator)
+    {
+        return terminator switch
+        {
+            ComTerminator.NONE => [],
+            ComTerminator.CR => [0x0D],
+            ComTerminator.LF => [0x0A],
+            ComTerminator.CRLF => [0x0D, 0x0A],
+            _ => throw new ArgumentOutOfRangeException(nameof(terminator))
+        };
+    }
+    
+    private List<byte[]> ExtractCompleteMessages(byte[] receivedData, out bool overflowDetected)
+    {
+        List<byte[]> messages = [];
+        byte[] terminator = GetTerminatorBytes(_settings.ReceiveTerminator);        
+        overflowDetected = false;
+
+        if (terminator.Length == 0)
+            return messages;
+
+        lock (_receiveBufferLock)
+        {
+            _receiveBuffer.AddRange(receivedData);
+
+            while (true)
+            {
+                int terminatorIndex = -1;
+
+                for (int i = 0; i <= _receiveBuffer.Count - terminator.Length; i++)
+                {
+                    bool match = true;
+
+                    for (int j = 0; j < terminator.Length; j++)
+                    {
+                        if (_receiveBuffer[i + j] != terminator[j])
+                        {
+                            match = false;
+                            break;
+                        }
+                    }
+
+                    if (match)
+                    {
+                        terminatorIndex = i;
+                        break;
+                    }
+                }
+
+                if (terminatorIndex < 0)
+                    break;
+
+                if (terminatorIndex > _settings.MaxReceiveMessageSize)
+                {
+                    overflowDetected = true;
+
+                    _receiveBuffer.RemoveRange(0, terminatorIndex + terminator.Length);
+
+                    continue;
+                }
+
+                byte[] message = _receiveBuffer
+                    .GetRange(0, terminatorIndex)
+                    .ToArray();
+
+                messages.Add(message);
+
+                _receiveBuffer.RemoveRange(0, terminatorIndex + terminator.Length);
+            }
+
+            // Check the remaining incomplete message.
+            // Allow room for a partially received terminator.
+            if (_receiveBuffer.Count > _settings.MaxReceiveMessageSize + terminator.Length - 1)
+            {
+                _receiveBuffer.Clear();
+                overflowDetected = true;
+            }
+        }
+
+        return messages;
     }
 
 
@@ -168,7 +326,9 @@ public sealed class ComPortService : IComPortService
             Handshake = settings.Handshake,
             ReadTimeout = settings.ReadTimeout,
             WriteTimeout = settings.WriteTimeout,
+            MaxReceiveMessageSize = settings.MaxReceiveMessageSize,
             Terminator = settings.Terminator,
+            ReceiveTerminator = settings.ReceiveTerminator,
             CommunicationMode = settings.CommunicationMode,
             EncodingName = settings.EncodingName
         };
@@ -176,9 +336,7 @@ public sealed class ComPortService : IComPortService
         List<string> errors = ComConfigurationValidator.ValidateSettings(_settings);
         if (errors.Count > 0)
         {
-            throw new ArgumentException(
-                "Invalid COM port settings: " + string.Join(" ", errors),
-                nameof(settings));
+            throw new ArgumentException("Invalid COM port settings: " + string.Join(" ", errors), nameof(settings));
         }
 
         _serialPort = new SerialPort
@@ -200,12 +358,12 @@ public sealed class ComPortService : IComPortService
     public async Task OpenAsync(CancellationToken cancellationToken = default)
     {
         Exception? operationError = null;
-
         await _lifecycleLock.WaitAsync(cancellationToken);
 
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (_serialPort.IsOpen)
                 return;
@@ -247,6 +405,7 @@ public sealed class ComPortService : IComPortService
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (!_serialPort.IsOpen)
             {
@@ -268,6 +427,11 @@ public sealed class ComPortService : IComPortService
                     SetState(ComConnectionState.Faulted);
                     operationError = ex;
                 }
+            }
+
+            lock (_receiveBufferLock)
+            {
+                _receiveBuffer.Clear();
             }
         }
         finally
@@ -332,7 +496,7 @@ public sealed class ComPortService : IComPortService
 
         string terminator = _settings.Terminator switch
         {
-            ComTerminator.None => string.Empty,
+            ComTerminator.NONE => string.Empty,
             ComTerminator.CR => "\r",
             ComTerminator.LF => "\n",
             ComTerminator.CRLF => "\r\n",
@@ -340,16 +504,13 @@ public sealed class ComPortService : IComPortService
         };
 
         Encoding encoding = Encoding.GetEncoding(_settings.EncodingName);
-
         byte[] data = encoding.GetBytes(text + terminator);
-
         await SendAsync(data, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
     {
         Exception? operationError = null;
-
         await _lifecycleLock.WaitAsync();
 
         try
@@ -384,6 +545,11 @@ public sealed class ComPortService : IComPortService
             {
                 operationError ??= ex;
             }
+
+            lock (_receiveBufferLock)
+            {
+                _receiveBuffer.Clear();
+            }
         }
         finally
         {
@@ -400,20 +566,5 @@ public sealed class ComPortService : IComPortService
 
         GC.SuppressFinalize(this);
     }
-    
-    private void RaiseError(Exception exception)
-    {
-        try
-        {
-            ErrorOccurred?.Invoke(
-                this,
-                new ComErrorEventArgs(exception));
-        }
-        catch
-        {
-            // Prevent exceptions from error subscribers
-            // from escaping the COM service.
-        }
-    }
-
+   
 }

@@ -1,3 +1,4 @@
+
 using System.IO.Ports;
 using System.Text;
 using CoreCOM.Models;
@@ -12,20 +13,67 @@ public class ComConfigurationValidator
 
         List<string> errors = [];
 
-        if (configuration.ComPort is null)
+        if (configuration.Connections is null)
         {
-            errors.Add("COM port configuration is missing.");
+            errors.Add("Connections list cannot be null.");
             return errors;
         }
 
-        errors.AddRange(ValidateSettings(configuration.ComPort));
+        if (configuration.Connections.Count == 0)
+        {
+            errors.Add("At least one connection must be configured.");
+            return errors;
+        }
 
-        // Commands
-        if (configuration.Commands is null)
-            errors.Add("Commands list cannot be null.");
+        HashSet<string> connectionIds = [];
+        HashSet<string> portNames = [];
 
-        else if (configuration.Commands.Any(string.IsNullOrWhiteSpace))
-            errors.Add("Commands cannot contain empty strings.");
+
+        foreach (ComConnectionConfiguration connection in configuration.Connections)
+        {
+            //  Validate connection
+            if (connection is null)
+            {
+                errors.Add("Connections cannot contain null entries.");
+                continue;
+            }
+
+            //  Validate ConnectionId
+            if (string.IsNullOrWhiteSpace(connection.ConnectionId))
+            {
+                errors.Add("ConnectionId cannot be empty.");
+            }
+            else if (!connectionIds.Add(connection.ConnectionId))
+            {
+                errors.Add($"Duplicate ConnectionId: {connection.ConnectionId}");
+            }
+
+            // Validate ComPortSettings
+            if (connection.ComPort is null)
+            {
+                errors.Add($"COM port settings are missing for '{connection.ConnectionId}'.");
+            }
+            else
+            {
+                errors.AddRange(ValidateSettings(connection.ComPort));
+
+                if (!string.IsNullOrWhiteSpace(connection.ComPort.PortName) &&
+                    !portNames.Add(connection.ComPort.PortName))
+                {
+                    errors.Add($"Duplicate PortName: {connection.ComPort.PortName}");
+                }
+            }
+
+            //  Validate Commands
+            if (connection.Commands is null)
+            {
+                errors.Add($"Commands list cannot be null for '{connection.ConnectionId}'.");
+            }
+            else if (connection.Commands.Any(string.IsNullOrWhiteSpace))
+            {
+                errors.Add($"Commands cannot contain empty strings for '{connection.ConnectionId}'.");
+            }
+        }
 
         return errors;
     }
@@ -60,8 +108,14 @@ public class ComConfigurationValidator
         if (settings.WriteTimeout == 0 || settings.WriteTimeout < -1)
             errors.Add("Invalid WriteTimeout.");
 
+        if (settings.MaxReceiveMessageSize <= 0)
+            errors.Add("MaxReceiveMessageSize must be greater than zero.");
+
         if (!Enum.IsDefined(settings.Terminator))
             errors.Add("Invalid Terminator.");
+
+        if (!Enum.IsDefined(settings.ReceiveTerminator))
+            errors.Add("Invalid ReceiveTerminator.");
 
         if (!Enum.IsDefined(settings.CommunicationMode))
             errors.Add("Invalid CommunicationMode.");
@@ -79,6 +133,10 @@ public class ComConfigurationValidator
             catch (ArgumentException)
             {
                 errors.Add($"Invalid EncodingName: {settings.EncodingName}");
+            }
+            catch (NotSupportedException)
+            {
+                errors.Add($"Unsupported EncodingName: {settings.EncodingName}");
             }
         }
 

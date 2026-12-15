@@ -1,0 +1,128 @@
+using System.Text;
+using CoreCOM.Configuration;
+using CoreCOM.Interfaces;
+using CoreCOM.Services;
+
+//  ----------------------------------------------------------------------------------------
+string configPath = Path.Combine(AppContext.BaseDirectory, "Config", "com.json");
+
+ComConfigurationLoader loader = new();
+
+ComConfiguration? config = await loader.LoadAsync(configPath);
+
+if (config is null)
+{
+    Console.WriteLine("Failed to load COM configuration.");
+    return;
+}
+
+Console.WriteLine($"Port Name : {config.ComPort.PortName}");
+Console.WriteLine($"Baud Rate : {config.ComPort.BaudRate}");
+Console.WriteLine($"Terminator: {config.ComPort.Terminator}");
+Console.WriteLine($"Mode      : {config.ComPort.CommunicationMode}");
+
+Console.WriteLine("\nAvailable Commands:");
+
+foreach (string command in config.Commands)
+{
+    Console.WriteLine($"- {command}");
+}
+
+//  Validate the configuration
+List<string> validationErrors = ComConfigurationValidator.Validate(config);
+
+if (validationErrors.Count > 0)
+{
+    Console.WriteLine("Configuration validation failed:");
+
+    foreach (string error in validationErrors)
+    {
+        Console.WriteLine($"- {error}");
+    }
+
+    return;
+}
+
+Console.WriteLine("Configuration validation: PASS");
+
+//  Create the connection manager
+await using ComConnectionManager manager = new();
+
+//  Create connection using JSON settings
+IComPortService connection = manager.CreateConnection(
+    "Device1",
+    config.ComPort);
+
+Console.WriteLine($"Connection ID: {connection.ConnectionId}");
+Console.WriteLine($"Port Name    : {connection.PortName}");
+Console.WriteLine($"Initial State: {connection.State}");
+
+
+//  Receive data
+connection.DataReceived += (_, e) =>
+{
+    string hex = Convert.ToHexString(e.Data);
+    string text = Encoding.UTF8.GetString(e.Data);
+
+    Console.WriteLine($"[RECEIVED HEX ] {hex}");
+    Console.WriteLine($"[RECEIVED TEXT] {text}");
+};
+
+
+//  Connection state changes
+connection.StateChanged += (_, e) =>
+{
+    Console.WriteLine($"[STATE] {e.PreviousState} -> {e.CurrentState}");
+};
+
+//  Errors
+connection.ErrorOccurred += (_, e) =>
+{
+    Console.WriteLine($"[ERROR] {e.Exception.Message}");
+};
+
+// Open the connection
+Console.WriteLine("\nOpening COM connection...");
+try
+{
+    await connection.OpenAsync();
+    Console.WriteLine($"Connection State: {connection.State}");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Failed to open connection: {ex.Message}");
+}
+
+//  Send a command
+Console.WriteLine("\nAvailable Commands:");
+
+for (int i = 0; i < config.Commands.Count; i++)
+{
+    Console.WriteLine($"{i + 1}. {config.Commands[i]}");
+}
+
+Console.Write("\nEnter command number to send (0 to skip): ");
+
+string? input = Console.ReadLine();
+
+if (int.TryParse(input, out int commandNumber)
+    && commandNumber > 0
+    && commandNumber <= config.Commands.Count)
+{
+    string command = config.Commands[commandNumber - 1];
+
+    await connection.SendTextAsync(command);
+
+    Console.WriteLine($"[SENT] {command}");
+}
+else
+{
+    Console.WriteLine("No command sent.");
+}
+
+await Task.Delay(2000);
+
+//  Wait for user input before closing
+Console.WriteLine("\nClosing COM connection...");
+await connection.CloseAsync();
+Console.WriteLine($"Connection State: {connection.State}");

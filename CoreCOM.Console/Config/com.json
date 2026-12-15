@@ -1,21 +1,72 @@
 ﻿{
-  "ComPort": {
-    "PortName": "COM3",
-    "BaudRate": 9600,
-    "DataBits": 8,
-    "Parity": "None",
-    "StopBits": "One",
-    "Handshake": "None",
-    "ReadTimeout": 1000,
-    "WriteTimeout": 1000,
-    "Terminator": "CRLF",
-    "CommunicationMode": "Text"
-  },
-  "Commands": [
-    "START",
-    "STOP",
-    "RESET",
-    "STATUS?",
-    "MEASURE"
+  "Connections": [
+    {
+      "ConnectionId": "Device3",
+      "ComPort": {
+        "PortName": "COM3",
+        "BaudRate": 9600,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "NONE",
+        "ReceiveTerminator": "CRLF",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "RESET",
+        "START"
+      ]
+    },
+    {
+      "ConnectionId": "Device4",
+      "ComPort": {
+        "PortName": "COM4",
+        "BaudRate": 56700,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "CRLF",
+        "ReceiveTerminator": "CRLF",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "STATUS?",
+        "MEASURE"
+      ]
+    },
+    {
+      "ConnectionId": "Device5",
+      "ComPort": {
+        "PortName": "COM5",
+        "BaudRate": 115200,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "CRLF",
+        "ReceiveTerminator": "CRLF",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "ON",
+        "OFF",
+        "VOLTAGE?",
+        "CURRENT?"
+      ]
+    }
   ]
 }

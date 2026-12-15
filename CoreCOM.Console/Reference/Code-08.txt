@@ -1,0 +1,138 @@
+using System.Text;
+using CoreCOM.Configuration;
+using CoreCOM.Enums;
+using CoreCOM.Interfaces;
+using CoreCOM.Services;
+
+//  ----------------------------------------------------------------------------------------
+string configPath = Path.Combine(AppContext.BaseDirectory, "Config", "com.json");
+
+//  Load the COM configuration
+ComConfigurationLoader loader = new();
+ComConfiguration? config = await loader.LoadAsync(configPath);
+
+if (config is null)
+{
+    Console.WriteLine("Failed to load COM configuration.");
+    return;
+}
+
+
+//  Display the loaded configuration
+Console.WriteLine($"Total Connections: {config.Connections.Count}");
+foreach (ComConnectionConfiguration item in config.Connections)
+{
+    Console.WriteLine();
+    Console.WriteLine($"Connection ID : {item.ConnectionId}");
+    Console.WriteLine($"Port Name     : {item.ComPort?.PortName}");
+    Console.WriteLine($"Baud Rate     : {item.ComPort?.BaudRate}");
+    Console.WriteLine($"Terminator    : {item.ComPort?.Terminator}");
+    Console.WriteLine($"Mode          : {item.ComPort?.CommunicationMode}");
+
+    Console.WriteLine("Available Commands:");
+    foreach (string command in item.Commands)
+    {
+        Console.WriteLine($"- {command}");
+    }
+}
+
+
+//  Validate the configuration
+List<string> validationErrors = ComConfigurationValidator.Validate(config);
+
+if (validationErrors.Count > 0)
+{
+    Console.WriteLine("Configuration validation failed:");
+
+    foreach (string error in validationErrors)
+    {
+        Console.WriteLine($"- {error}");
+    }
+
+    return;
+}
+
+Console.WriteLine("Configuration validation: PASS");
+
+//  Create the connection manager and connections
+await using ComConnectionManager manager = new();
+
+foreach (ComConnectionConfiguration item in config.Connections)
+{
+    IComPortService connection = manager.CreateConnection(item.ConnectionId, item.ComPort);
+    Console.WriteLine($"Created: {connection.ConnectionId} ({connection.PortName})");
+}
+
+Console.WriteLine($"\nTotal connections created: {manager.Connections.Count}");
+
+
+//  Subscribe to events for all connections
+foreach (IComPortService connection in manager.Connections)
+{
+    /*  // receive byte-by-byte data
+    connection.DataReceived += (_, e) =>
+    {
+        string hex = Convert.ToHexString(e.Data);
+        string text = Encoding.UTF8.GetString(e.Data)
+        .Replace("\r", "<CR>")
+        .Replace("\n", "<LF>\n");
+
+        Console.WriteLine($"[{connection.ConnectionId}] HEX : {hex}");
+        Console.WriteLine($"[{connection.ConnectionId}] TEXT: {text}");
+    };//*/
+
+    //  receive message data with CRLF termintator
+    connection.MessageReceived += (_, e) =>
+    {
+        string message = Encoding.UTF8.GetString(e.Data);
+        Console.WriteLine($"[{connection.ConnectionId}] MESSAGE: {message}");
+    };
+
+    connection.StateChanged += (_, e) =>
+    {
+        Console.WriteLine(
+            $"[{connection.ConnectionId}] STATE: " +
+            $"{e.PreviousState} -> {e.CurrentState}");
+    };
+
+    connection.ErrorOccurred += (_, e) =>
+    {
+        Console.WriteLine($"[{connection.ConnectionId}] ERROR: {e.Exception.Message}");
+    };
+}
+
+
+//  Open all connections
+foreach (IComPortService connection in manager.Connections)
+{
+    try
+    {
+        await connection.OpenAsync();
+
+        Console.WriteLine($"[{connection.ConnectionId}] Opened successfully.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[{connection.ConnectionId}] Failed to open: {ex.Message}");
+    }
+}
+
+
+//  Send commands to all connections
+foreach (ComConnectionConfiguration item in config.Connections)
+{
+    IComPortService? connection =
+        manager.GetConnection(item.ConnectionId);
+
+    if (connection is null ||
+        connection.State != ComConnectionState.Open)
+    {
+        continue;
+    }
+
+    foreach (string command in item.Commands)
+    {
+        await connection.SendTextAsync(command);
+        Console.WriteLine($"[{connection.ConnectionId}] SENT: {command}");
+    }
+}
