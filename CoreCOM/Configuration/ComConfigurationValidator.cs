@@ -1,6 +1,7 @@
 
 using System.IO.Ports;
-using CoreCOM.Enums;
+using System.Text;
+using CoreCOM.Models;
 
 namespace CoreCOM.Configuration;
 
@@ -12,58 +13,134 @@ public class ComConfigurationValidator
 
         List<string> errors = [];
 
-        if (configuration.ComPort is null)
+        if (configuration.Connections is null)
         {
-            errors.Add("COM port configuration is missing.");
+            errors.Add("Connections list cannot be null.");
             return errors;
         }
 
-        var settings = configuration.ComPort;
+        if (configuration.Connections.Count == 0)
+        {
+            errors.Add("At least one connection must be configured.");
+            return errors;
+        }
 
-        // Port name
+        HashSet<string> connectionIds = [];
+        HashSet<string> portNames = [];
+
+
+        foreach (ComConnectionConfiguration connection in configuration.Connections)
+        {
+            //  Validate connection
+            if (connection is null)
+            {
+                errors.Add("Connections cannot contain null entries.");
+                continue;
+            }
+
+            //  Validate ConnectionId
+            if (string.IsNullOrWhiteSpace(connection.ConnectionId))
+            {
+                errors.Add("ConnectionId cannot be empty.");
+            }
+            else if (!connectionIds.Add(connection.ConnectionId))
+            {
+                errors.Add($"Duplicate ConnectionId: {connection.ConnectionId}");
+            }
+
+            // Validate ComPortSettings
+            if (connection.ComPort is null)
+            {
+                errors.Add($"COM port settings are missing for '{connection.ConnectionId}'.");
+            }
+            else
+            {
+                errors.AddRange(ValidateSettings(connection.ComPort));
+
+                if (!string.IsNullOrWhiteSpace(connection.ComPort.PortName) &&
+                    !portNames.Add(connection.ComPort.PortName))
+                {
+                    errors.Add($"Duplicate PortName: {connection.ComPort.PortName}");
+                }
+            }
+
+            //  Validate Commands
+            if (connection.Commands is null)
+            {
+                errors.Add($"Commands list cannot be null for '{connection.ConnectionId}'.");
+            }
+            else if (connection.Commands.Any(string.IsNullOrWhiteSpace))
+            {
+                errors.Add($"Commands cannot contain empty strings for '{connection.ConnectionId}'.");
+            }
+        }
+
+        return errors;
+    }
+
+    public static List<string> ValidateSettings(ComPortSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        List<string> errors = [];
+
         if (string.IsNullOrWhiteSpace(settings.PortName))
             errors.Add("PortName cannot be empty.");
 
-        // Baud rate
         if (settings.BaudRate <= 0)
             errors.Add("BaudRate must be greater than zero.");
 
-        // Data bits
         if (settings.DataBits < 5 || settings.DataBits > 8)
             errors.Add("DataBits must be between 5 and 8.");
 
-        // Serial port enums
         if (!Enum.IsDefined(settings.Parity))
             errors.Add("Invalid Parity.");
 
-        if (!Enum.IsDefined(settings.StopBits) ||
-            settings.StopBits == StopBits.None)
+        if (!Enum.IsDefined(settings.StopBits) || settings.StopBits == StopBits.None)
             errors.Add("Invalid StopBits.");
 
         if (!Enum.IsDefined(settings.Handshake))
             errors.Add("Invalid Handshake.");
 
-        // Timeouts: -1 means infinite
         if (settings.ReadTimeout == 0 || settings.ReadTimeout < -1)
             errors.Add("Invalid ReadTimeout.");
 
         if (settings.WriteTimeout == 0 || settings.WriteTimeout < -1)
             errors.Add("Invalid WriteTimeout.");
 
-        // Communication settings
+        if (settings.MaxReceiveMessageSize <= 0)
+            errors.Add("MaxReceiveMessageSize must be greater than zero.");
+
         if (!Enum.IsDefined(settings.Terminator))
             errors.Add("Invalid Terminator.");
+
+        if (!Enum.IsDefined(settings.ReceiveTerminator))
+            errors.Add("Invalid ReceiveTerminator.");
 
         if (!Enum.IsDefined(settings.CommunicationMode))
             errors.Add("Invalid CommunicationMode.");
 
-        // Commands
-        if (configuration.Commands is null)
-            errors.Add("Commands list cannot be null.");
-
-        else if (configuration.Commands.Any(string.IsNullOrWhiteSpace))
-            errors.Add("Commands cannot contain empty strings.");
+        if (string.IsNullOrWhiteSpace(settings.EncodingName))
+        {
+            errors.Add("EncodingName cannot be empty.");
+        }
+        else
+        {
+            try
+            {
+                Encoding.GetEncoding(settings.EncodingName);
+            }
+            catch (ArgumentException)
+            {
+                errors.Add($"Invalid EncodingName: {settings.EncodingName}");
+            }
+            catch (NotSupportedException)
+            {
+                errors.Add($"Unsupported EncodingName: {settings.EncodingName}");
+            }
+        }
 
         return errors;
     }
+
 }

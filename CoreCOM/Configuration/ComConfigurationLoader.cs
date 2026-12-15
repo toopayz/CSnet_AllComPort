@@ -1,5 +1,3 @@
-
-using JsonCore;
 using JsonCore.Services;
 
 namespace CoreCOM.Configuration;
@@ -15,15 +13,13 @@ public class ComConfigurationLoader
 
     public ComConfiguration? Load(string path)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return _jsonService.Load<ComConfiguration>(path);
     }
 
-    public Task<ComConfiguration?> LoadAsync(
-        string path,
-        CancellationToken cancellationToken = default)
+    public Task<ComConfiguration?> LoadAsync(string path, CancellationToken cancellationToken = default)
     {
-        return _jsonService.LoadAsync<ComConfiguration>(
-            path,
-            cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return _jsonService.LoadAsync<ComConfiguration>(path, cancellationToken);
     }
 }
