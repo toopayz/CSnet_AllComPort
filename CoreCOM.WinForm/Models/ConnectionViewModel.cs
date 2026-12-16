@@ -9,19 +9,10 @@ namespace CoreCOM.WinForm.Models;
 public sealed class ConnectionViewModel : INotifyPropertyChanged
 {
     private ComConnectionState _state = ComConnectionState.Closed;
-
-    public string ConnectionId
-    {
-        get;
-    }
-
-    public ComPortSettings Settings
-    {
-        get;
-    }
-
+    public string ConnectionId { get; }
+    public ComPortSettings Settings { get; }
     public ObservableCollection<string> Commands { get; } = [];
-
+    public event PropertyChangedEventHandler? PropertyChanged;
     public ComConnectionState State
     {
         get => _state;
@@ -35,12 +26,18 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         }
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
 
-    public ConnectionViewModel(
-        string connectionId,
-        ComPortSettings settings,
-        IEnumerable<string>? commands = null)
+    //  ------------------------------------------------------------------------------------------------
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName));
+    }
+
+
+    //  ------------------------------------------------------------------------------------------------
+    public ConnectionViewModel(string connectionId, ComPortSettings settings, IEnumerable<string>? commands = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
         ArgumentNullException.ThrowIfNull(settings);
@@ -53,13 +50,5 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             foreach (string command in commands)
                 Commands.Add(command);
         }
-    }
-
-    private void OnPropertyChanged(
-        [CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(
-            this,
-            new PropertyChangedEventArgs(propertyName));
     }
 }

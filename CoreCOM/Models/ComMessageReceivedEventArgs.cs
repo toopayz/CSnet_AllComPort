@@ -8,7 +8,6 @@ public class ComMessageReceivedEventArgs : EventArgs
     public ComMessageReceivedEventArgs(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
-
         Data = data;
         Timestamp = DateTime.Now;
     }

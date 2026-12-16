@@ -7,7 +7,6 @@ public class ComDataReceivedEventArgs : EventArgs
     public ComDataReceivedEventArgs(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
-
         Data = data;
         Timestamp = DateTime.Now;
     }

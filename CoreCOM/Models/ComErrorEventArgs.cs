@@ -8,7 +8,6 @@ public class ComErrorEventArgs : EventArgs
     public ComErrorEventArgs(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-
         Exception = exception;
         Timestamp = DateTime.Now;
     }

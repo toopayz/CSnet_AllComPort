@@ -24,6 +24,8 @@ public sealed class ComConnectionManager : IComConnectionManager
         }
     }
 
+
+    //  ----------------------------------------------------------------------------------------
     public IComPortService CreateConnection(string connectionId, ComPortSettings settings)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
@@ -35,10 +37,7 @@ public sealed class ComConnectionManager : IComConnectionManager
             if (_connections.ContainsKey(connectionId))
                 throw new InvalidOperationException($"Connection ID '{connectionId}' already exists.");
 
-            IComPortService connection = new ComPortService(
-                connectionId,
-                settings);
-
+            IComPortService connection = new ComPortService(connectionId, settings);
             _connections.Add(connectionId, connection);
 
             return connection;
@@ -51,9 +50,7 @@ public sealed class ComConnectionManager : IComConnectionManager
 
         lock (_syncLock)
         {
-            _connections.TryGetValue(
-                connectionId,
-                out IComPortService? connection);
+            _connections.TryGetValue(connectionId, out IComPortService? connection);
 
             return connection;
         }
