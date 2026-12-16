@@ -1,12 +1,23 @@
+using CoreCOM.Enums;
+using CoreCOM.Models;
+
 namespace CoreCOM.WinForm.Controls;
 
 public partial class ComPortSettingsView : UserControl
 {
+    //  ----------------------------------------------------------------------------------------
     private readonly ComPortSimpleView _simpleView;
     private readonly ComPortDetailedView _detailedView;
     private const int SimpleViewHeight = 180;
     private const int DetailedViewHeight = 350;
 
+
+    //  ----------------------------------------------------------------------------------------
+    public event EventHandler? ConnectRequested;
+    public event EventHandler? DisconnectRequested;
+
+
+    //  ----------------------------------------------------------------------------------------
     public ComPortSettingsView()
     {
         InitializeComponent();
@@ -24,9 +35,22 @@ public partial class ComPortSettingsView : UserControl
         pnlSettingsHost.Controls.Add(_simpleView);
         pnlSettingsHost.Controls.Add(_detailedView);
 
+        _simpleView.ConnectRequested += (_, _) =>
+            ConnectRequested?.Invoke(this, EventArgs.Empty);
+
+        _simpleView.DisconnectRequested += (_, _) =>
+            DisconnectRequested?.Invoke(this, EventArgs.Empty);
+
         chkSimpleView.CheckedChanged += (_, _) => UpdateVisibleView();
 
         UpdateVisibleView();
+    }
+
+    public void BindSettings(ComPortSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        _simpleView.BindSettings(settings);
+        _detailedView.BindSettings(settings);
     }
 
     private void UpdateVisibleView()
@@ -40,4 +64,10 @@ public partial class ComPortSettingsView : UserControl
             ? SimpleViewHeight
             : DetailedViewHeight;
     }
+
+    public void SetConnectionState(ComConnectionState state)
+    {
+        _simpleView.SetConnectionState(state);
+    }
+
 }

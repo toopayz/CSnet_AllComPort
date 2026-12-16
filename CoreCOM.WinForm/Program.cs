@@ -1,3 +1,5 @@
+using CoreCOM.Services;
+
 namespace CoreCOM.WinForm
 {
     internal static class Program
@@ -6,12 +8,13 @@ namespace CoreCOM.WinForm
         ///  The main entry point for the application.
         /// </summary>
         [STAThread]
-        static void Main()
+        static async Task Main()
         {
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new MainForm());
+            await using ComConnectionManager connectionManager = new();
+            Application.Run(new MainForm(connectionManager));
         }
     }
 }

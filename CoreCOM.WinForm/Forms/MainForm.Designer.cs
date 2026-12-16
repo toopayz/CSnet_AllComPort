@@ -70,6 +70,7 @@ namespace CoreCOM.WinForm
             connectionListView.Name = "connectionListView";
             connectionListView.Size = new Size(218, 459);
             connectionListView.TabIndex = 0;
+            connectionListView.SelectionChanged += ConnectionListView_SelectionChanged;
             // 
             // dataReceivingView
             // 
@@ -97,6 +98,8 @@ namespace CoreCOM.WinForm
             comPortSettingsView.Name = "comPortSettingsView";
             comPortSettingsView.Size = new Size(458, 180);
             comPortSettingsView.TabIndex = 0;
+            comPortSettingsView.ConnectRequested += ComPortSettingsView_ConnectRequested;
+            comPortSettingsView.DisconnectRequested += ComPortSettingsView_DisconnectRequested;
             // 
             // MainForm
             // 
@@ -109,6 +112,8 @@ namespace CoreCOM.WinForm
             Name = "MainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Test for Port COM - Multi COM";
+            FormClosed += MainForm_FormClosed;
+            Load += MainForm_Load;
             splitMain.Panel1.ResumeLayout(false);
             splitMain.Panel2.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();

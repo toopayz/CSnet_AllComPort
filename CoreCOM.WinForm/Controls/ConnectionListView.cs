@@ -1,9 +1,17 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using CoreCOM.WinForm.Models;
 
 namespace CoreCOM.WinForm.Controls;
 
 public partial class ConnectionListView : UserControl
 {
+    //  ----------------------------------------------------------------------------------------
+    private ObservableCollection<ConnectionViewModel>? _connections;
+    private bool _isUpdating;
+
+
+    //  ----------------------------------------------------------------------------------------
     public event EventHandler<ConnectionViewModel?>? SelectionChanged;
     public event EventHandler? AddConnectionRequested;
     public event EventHandler<ConnectionViewModel?>? RemoveConnectionRequested;
@@ -11,6 +19,48 @@ public partial class ConnectionListView : UserControl
         lstConnections.SelectedItem as ConnectionViewModel;
 
 
+    //  ----------------------------------------------------------------------------------------
+    private void Connections_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RefreshConnections();
+    }
+
+    private void RefreshConnections()
+    {
+        if (_connections is null)
+            return;
+
+        ConnectionViewModel? selected = SelectedConnection;
+
+        if (selected is not null && !_connections.Contains(selected))
+            selected = null;
+
+        _isUpdating = true;
+        lstConnections.BeginUpdate();
+
+        try
+        {
+            lstConnections.Items.Clear();
+
+            foreach (ConnectionViewModel connection in _connections)
+                lstConnections.Items.Add(connection);
+
+            lstConnections.SelectedItem = selected;
+        }
+        finally
+        {
+            lstConnections.EndUpdate();
+            _isUpdating = false;
+        }
+    }
+    
+    private void ConnectionListView_Disposed(object? sender, EventArgs e)
+    {
+        _connections?.CollectionChanged -= Connections_CollectionChanged;
+        _connections = null;
+    }
+
+    //  ----------------------------------------------------------------------------------------
     public ConnectionListView()
     {
         InitializeComponent();
@@ -18,35 +68,30 @@ public partial class ConnectionListView : UserControl
         lstConnections.DisplayMember = nameof(ConnectionViewModel.ConnectionId);
 
         lstConnections.SelectedIndexChanged += (_, _) =>
-            SelectionChanged?.Invoke(this, SelectedConnection);
+        {
+            btnRemoveConnection.Enabled = SelectedConnection is not null;
+            if (!_isUpdating)
+                SelectionChanged?.Invoke(this, SelectedConnection);
+        };
 
         btnAddConnection.Click += (_, _) =>
             AddConnectionRequested?.Invoke(this, EventArgs.Empty);
 
         btnRemoveConnection.Click += (_, _) =>
             RemoveConnectionRequested?.Invoke(this, SelectedConnection);
+
+        btnRemoveConnection.Enabled = false;
     }
 
-    public void SetConnections(IEnumerable<ConnectionViewModel> connections)
+    public void SetConnections(ObservableCollection<ConnectionViewModel> connections)
     {
         ArgumentNullException.ThrowIfNull(connections);
-        ConnectionViewModel? selected = SelectedConnection;
-        lstConnections.BeginUpdate();
 
-        try
-        {
-            lstConnections.Items.Clear();
+        _connections?.CollectionChanged -= Connections_CollectionChanged;
+        _connections = connections;
+        _connections.CollectionChanged += Connections_CollectionChanged;
 
-            foreach (ConnectionViewModel connection in connections)
-                lstConnections.Items.Add(connection);
-
-            if (selected is not null)
-                lstConnections.SelectedItem = selected;
-        }
-        finally
-        {
-            lstConnections.EndUpdate();
-        }
+        RefreshConnections();
     }
 
     public void SelectConnection(ConnectionViewModel? connection)
@@ -58,4 +103,6 @@ public partial class ConnectionListView : UserControl
     {
         btnRemoveConnection.Enabled = enabled;
     }
+
+
 }

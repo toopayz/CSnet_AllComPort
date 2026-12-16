@@ -236,7 +236,6 @@ namespace CoreCOM.WinForm.Controls
             lblTerminator.Size = new Size(126, 14);
             lblTerminator.TabIndex = 33;
             lblTerminator.Text = "Send Terminator :";
-            lblTerminator.Click += lblTerminator_Click;
             // 
             // cboReceiveTerminator
             // 
