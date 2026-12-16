@@ -29,8 +29,10 @@ namespace CoreCOM.WinForm
         private void InitializeComponent()
         {
             splitMain = new SplitContainer();
-            connectionListView1 = new CoreCOM.WinForm.Controls.ConnectionListView();
-            comPortSettingsView1 = new CoreCOM.WinForm.Controls.ComPortSettingsView();
+            connectionListView = new CoreCOM.WinForm.Controls.ConnectionListView();
+            dataReceivingView = new CoreCOM.WinForm.Controls.DataReceivingView();
+            dataSendingView = new CoreCOM.WinForm.Controls.DataSendingView();
+            comPortSettingsView = new CoreCOM.WinForm.Controls.ComPortSettingsView();
             ((System.ComponentModel.ISupportInitialize)splitMain).BeginInit();
             splitMain.Panel1.SuspendLayout();
             splitMain.Panel2.SuspendLayout();
@@ -47,44 +49,63 @@ namespace CoreCOM.WinForm
             // 
             // splitMain.Panel1
             // 
-            splitMain.Panel1.Controls.Add(connectionListView1);
+            splitMain.Panel1.Controls.Add(connectionListView);
             splitMain.Panel1MinSize = 180;
             // 
             // splitMain.Panel2
             // 
-            splitMain.Panel2.Controls.Add(comPortSettingsView1);
+            splitMain.Panel2.Controls.Add(dataReceivingView);
+            splitMain.Panel2.Controls.Add(dataSendingView);
+            splitMain.Panel2.Controls.Add(comPortSettingsView);
             splitMain.Panel2MinSize = 450;
-            splitMain.Size = new Size(799, 528);
+            splitMain.Size = new Size(684, 461);
             splitMain.SplitterDistance = 220;
             splitMain.TabIndex = 0;
             // 
-            // connectionListView1
+            // connectionListView
             // 
-            connectionListView1.Dock = DockStyle.Fill;
-            connectionListView1.Location = new Point(0, 0);
-            connectionListView1.Margin = new Padding(0);
-            connectionListView1.Name = "connectionListView1";
-            connectionListView1.Size = new Size(218, 526);
-            connectionListView1.TabIndex = 0;
+            connectionListView.Dock = DockStyle.Fill;
+            connectionListView.Location = new Point(0, 0);
+            connectionListView.Margin = new Padding(0);
+            connectionListView.Name = "connectionListView";
+            connectionListView.Size = new Size(218, 459);
+            connectionListView.TabIndex = 0;
             // 
-            // comPortSettingsView1
+            // dataReceivingView
             // 
-            comPortSettingsView1.BackColor = SystemColors.Control;
-            comPortSettingsView1.Dock = DockStyle.Top;
-            comPortSettingsView1.Location = new Point(0, 0);
-            comPortSettingsView1.Name = "comPortSettingsView1";
-            comPortSettingsView1.Size = new Size(573, 342);
-            comPortSettingsView1.TabIndex = 0;
+            dataReceivingView.Dock = DockStyle.Fill;
+            dataReceivingView.Location = new Point(0, 288);
+            dataReceivingView.Margin = new Padding(0);
+            dataReceivingView.Name = "dataReceivingView";
+            dataReceivingView.Size = new Size(458, 171);
+            dataReceivingView.TabIndex = 2;
+            // 
+            // dataSendingView
+            // 
+            dataSendingView.Dock = DockStyle.Top;
+            dataSendingView.Location = new Point(0, 180);
+            dataSendingView.Margin = new Padding(0);
+            dataSendingView.Name = "dataSendingView";
+            dataSendingView.Size = new Size(458, 108);
+            dataSendingView.TabIndex = 1;
+            // 
+            // comPortSettingsView
+            // 
+            comPortSettingsView.Dock = DockStyle.Top;
+            comPortSettingsView.Location = new Point(0, 0);
+            comPortSettingsView.Margin = new Padding(0);
+            comPortSettingsView.Name = "comPortSettingsView";
+            comPortSettingsView.Size = new Size(458, 180);
+            comPortSettingsView.TabIndex = 0;
             // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            BackColor = Color.LightSkyBlue;
-            ClientSize = new Size(799, 528);
+            BackColor = Color.White;
+            ClientSize = new Size(684, 461);
             Controls.Add(splitMain);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MinimumSize = new Size(650, 350);
+            MinimumSize = new Size(700, 500);
             Name = "MainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Test for Port COM - Multi COM";
@@ -98,7 +119,9 @@ namespace CoreCOM.WinForm
         #endregion
 
         private SplitContainer splitMain;
-        private Controls.ConnectionListView connectionListView1;
-        private Controls.ComPortSettingsView comPortSettingsView1;
+        private Controls.ConnectionListView connectionListView;
+        private Controls.ComPortSettingsView comPortSettingsView;
+        private Controls.DataSendingView dataSendingView;
+        private Controls.DataReceivingView dataReceivingView;
     }
 }

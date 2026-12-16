@@ -67,6 +67,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboDataBits
             // 
+            cboDataBits.Cursor = Cursors.Hand;
             cboDataBits.DropDownStyle = ComboBoxStyle.DropDownList;
             cboDataBits.FormattingEnabled = true;
             cboDataBits.Location = new Point(12, 26);
@@ -96,6 +97,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboHandshake
             // 
+            cboHandshake.Cursor = Cursors.Hand;
             cboHandshake.DropDownStyle = ComboBoxStyle.DropDownList;
             cboHandshake.FormattingEnabled = true;
             cboHandshake.Location = new Point(196, 74);
@@ -105,6 +107,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboParity
             // 
+            cboParity.Cursor = Cursors.Hand;
             cboParity.DropDownStyle = ComboBoxStyle.DropDownList;
             cboParity.FormattingEnabled = true;
             cboParity.Location = new Point(196, 26);
@@ -124,6 +127,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboStopBits
             // 
+            cboStopBits.Cursor = Cursors.Hand;
             cboStopBits.DropDownStyle = ComboBoxStyle.DropDownList;
             cboStopBits.FormattingEnabled = true;
             cboStopBits.Location = new Point(12, 74);
@@ -133,6 +137,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // nudReadTimeout
             // 
+            nudReadTimeout.Cursor = Cursors.Hand;
             nudReadTimeout.Location = new Point(12, 122);
             nudReadTimeout.Maximum = new decimal(new int[] { int.MaxValue, 0, 0, 0 });
             nudReadTimeout.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -163,6 +168,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // nudWriteTimeout
             // 
+            nudWriteTimeout.Cursor = Cursors.Hand;
             nudWriteTimeout.Location = new Point(196, 122);
             nudWriteTimeout.Maximum = new decimal(new int[] { int.MaxValue, 0, 0, 0 });
             nudWriteTimeout.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -173,6 +179,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboCommunicationMode
             // 
+            cboCommunicationMode.Cursor = Cursors.Hand;
             cboCommunicationMode.DropDownStyle = ComboBoxStyle.DropDownList;
             cboCommunicationMode.FormattingEnabled = true;
             cboCommunicationMode.Location = new Point(12, 170);
@@ -192,6 +199,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboEncoding
             // 
+            cboEncoding.Cursor = Cursors.Hand;
             cboEncoding.DropDownStyle = ComboBoxStyle.DropDownList;
             cboEncoding.FormattingEnabled = true;
             cboEncoding.Location = new Point(196, 170);
@@ -211,6 +219,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboTerminator
             // 
+            cboTerminator.Cursor = Cursors.Hand;
             cboTerminator.DropDownStyle = ComboBoxStyle.DropDownList;
             cboTerminator.FormattingEnabled = true;
             cboTerminator.Location = new Point(12, 218);
@@ -231,6 +240,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboReceiveTerminator
             // 
+            cboReceiveTerminator.Cursor = Cursors.Hand;
             cboReceiveTerminator.DropDownStyle = ComboBoxStyle.DropDownList;
             cboReceiveTerminator.FormattingEnabled = true;
             cboReceiveTerminator.Location = new Point(196, 218);
@@ -260,6 +270,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // nudMaxReceiveMessageSize
             // 
+            nudMaxReceiveMessageSize.Cursor = Cursors.Hand;
             nudMaxReceiveMessageSize.Location = new Point(12, 266);
             nudMaxReceiveMessageSize.Maximum = new decimal(new int[] { 1048576, 0, 0, 0 });
             nudMaxReceiveMessageSize.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -272,6 +283,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
+            AutoScroll = true;
             Controls.Add(nudMaxReceiveMessageSize);
             Controls.Add(lblMaxReceiveMessageSize);
             Controls.Add(cboReceiveTerminator);

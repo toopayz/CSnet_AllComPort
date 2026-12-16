@@ -73,6 +73,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboBaudRate
             // 
+            cboBaudRate.Cursor = Cursors.Hand;
             cboBaudRate.DropDownStyle = ComboBoxStyle.DropDownList;
             cboBaudRate.FormattingEnabled = true;
             cboBaudRate.Location = new Point(145, 29);
@@ -91,6 +92,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboComPort
             // 
+            cboComPort.Cursor = Cursors.Hand;
             cboComPort.DropDownStyle = ComboBoxStyle.DropDownList;
             cboComPort.FormattingEnabled = true;
             cboComPort.Location = new Point(11, 29);

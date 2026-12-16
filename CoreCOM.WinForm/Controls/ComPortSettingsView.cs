@@ -4,6 +4,8 @@ public partial class ComPortSettingsView : UserControl
 {
     private readonly ComPortSimpleView _simpleView;
     private readonly ComPortDetailedView _detailedView;
+    private const int SimpleViewHeight = 180;
+    private const int DetailedViewHeight = 350;
 
     public ComPortSettingsView()
     {
@@ -29,7 +31,13 @@ public partial class ComPortSettingsView : UserControl
 
     private void UpdateVisibleView()
     {
-        _simpleView.Visible = chkSimpleView.Checked;
-        _detailedView.Visible = !chkSimpleView.Checked;
+        bool isSimpleView = chkSimpleView.Checked;
+
+        _simpleView.Visible = isSimpleView;
+        _detailedView.Visible = !isSimpleView;
+
+        Height = isSimpleView
+            ? SimpleViewHeight
+            : DetailedViewHeight;
     }
 }

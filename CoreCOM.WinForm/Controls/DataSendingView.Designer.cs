@@ -29,13 +29,13 @@ namespace CoreCOM.WinForm.Controls
         private void InitializeComponent()
         {
             grpDataSending = new GroupBox();
+            cboCommunicationMode = new ComboBox();
+            lblCommunicationMode = new Label();
             lblSendData = new Label();
             btnSend = new Button();
             txtSendData = new TextBox();
             cboCommands = new ComboBox();
             lblCommand = new Label();
-            cboCommunicationMode = new ComboBox();
-            lblCommunicationMode = new Label();
             grpDataSending.SuspendLayout();
             SuspendLayout();
             // 
@@ -55,6 +55,25 @@ namespace CoreCOM.WinForm.Controls
             grpDataSending.TabIndex = 17;
             grpDataSending.TabStop = false;
             grpDataSending.Text = " Data Sending ";
+            // 
+            // cboCommunicationMode
+            // 
+            cboCommunicationMode.Cursor = Cursors.Hand;
+            cboCommunicationMode.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboCommunicationMode.FormattingEnabled = true;
+            cboCommunicationMode.Location = new Point(278, 26);
+            cboCommunicationMode.Name = "cboCommunicationMode";
+            cboCommunicationMode.Size = new Size(111, 23);
+            cboCommunicationMode.TabIndex = 22;
+            // 
+            // lblCommunicationMode
+            // 
+            lblCommunicationMode.AutoSize = true;
+            lblCommunicationMode.Location = new Point(225, 29);
+            lblCommunicationMode.Name = "lblCommunicationMode";
+            lblCommunicationMode.Size = new Size(47, 15);
+            lblCommunicationMode.TabIndex = 21;
+            lblCommunicationMode.Text = "Mode  :";
             // 
             // lblSendData
             // 
@@ -87,6 +106,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             // cboCommands
             // 
+            cboCommands.Cursor = Cursors.Hand;
             cboCommands.FormattingEnabled = true;
             cboCommands.Location = new Point(88, 26);
             cboCommands.Name = "cboCommands";
@@ -101,24 +121,6 @@ namespace CoreCOM.WinForm.Controls
             lblCommand.Size = new Size(73, 15);
             lblCommand.TabIndex = 16;
             lblCommand.Text = "Command  :";
-            // 
-            // cboCommunicationMode
-            // 
-            cboCommunicationMode.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboCommunicationMode.FormattingEnabled = true;
-            cboCommunicationMode.Location = new Point(278, 26);
-            cboCommunicationMode.Name = "cboCommunicationMode";
-            cboCommunicationMode.Size = new Size(111, 23);
-            cboCommunicationMode.TabIndex = 22;
-            // 
-            // lblCommunicationMode
-            // 
-            lblCommunicationMode.AutoSize = true;
-            lblCommunicationMode.Location = new Point(225, 29);
-            lblCommunicationMode.Name = "lblCommunicationMode";
-            lblCommunicationMode.Size = new Size(47, 15);
-            lblCommunicationMode.TabIndex = 21;
-            lblCommunicationMode.Text = "Mode  :";
             // 
             // DataSendingView
             // 

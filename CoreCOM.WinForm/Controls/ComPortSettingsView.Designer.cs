@@ -78,7 +78,6 @@ namespace CoreCOM.WinForm.Controls
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = SystemColors.Control;
             Controls.Add(tlpMain);
             Name = "ComPortSettingsView";
             Size = new Size(620, 472);
