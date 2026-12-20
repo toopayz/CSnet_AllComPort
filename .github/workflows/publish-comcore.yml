@@ -1,0 +1,160 @@
+name: Publish to GitHub NuGet Packages
+
+on:
+  push:
+    tags:
+      - 'comcore-v*.*.*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Set package version
+      run: |
+        PACKAGE_VERSION=${GITHUB_REF_NAME#comcore-v}
+
+        if [[ ! "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+          echo "::error::Invalid package version: $PACKAGE_VERSION"
+          exit 1
+        fi
+
+        echo "PACKAGE_VERSION=$PACKAGE_VERSION" >> "$GITHUB_ENV"
+        echo "Publishing version: $PACKAGE_VERSION"
+        
+    - name: Configure NuGet credentials
+      env:
+        GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER }}
+        PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
+        PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
+      run: |
+        if [ -z "$GH_PACKAGES_TOKEN" ] || [ -z "$GH_PACKAGES_USER" ]; then
+          echo "::error::Organization GitHub NuGet credentials are missing."
+          exit 1
+        fi
+
+        if [ -z "$PERSONAL_GH_PACKAGES_TOKEN" ] || [ -z "$PERSONAL_GH_PACKAGES_USER" ]; then
+          echo "::error::Personal GitHub NuGet credentials are missing."
+          exit 1
+        fi
+
+        # Configure organization GitHub Packages for restoring dependencies.
+        dotnet nuget update source github \
+          --username "$GH_PACKAGES_USER" \
+          --password "$GH_PACKAGES_TOKEN" \
+          --store-password-in-clear-text \
+          --configfile NuGet.config
+
+        echo "All GitHub NuGet credentials validated successfully."
+        
+    - name: Remove local NuGet source
+      run: |
+        dotnet nuget remove source local \
+          --configfile NuGet.config
+
+    - name: Restore dependencies
+      run: |
+        dotnet restore CoreCOM/CoreCOM.csproj \
+          --configfile NuGet.config
+
+    - name: Build
+      run: |
+        dotnet build CoreCOM/CoreCOM.csproj \
+          --configuration Release \
+          --no-restore
+
+    - name: Clean artifacts
+      run: rm -rf ./artifacts && mkdir -p ./artifacts
+
+    - name: Package CTII
+      run: |
+        dotnet pack CoreCOM/CoreCOM.csproj \
+          --configuration Release \
+          --no-build \
+          --no-restore \
+          -p:Version="${PACKAGE_VERSION}" \
+          -o ./artifacts
+
+    - name: Package TooPayZ
+      run: |
+        dotnet pack CoreCOM/CoreCOM.csproj \
+          --configuration Release \
+          --no-build \
+          --no-restore \
+          -p:Version="${PACKAGE_VERSION}" \
+          -p:PackageId=TooPayZ.CoreCOM \
+          -o ./artifacts
+
+    - name: Verify generated packages
+      run: |
+        ls -lh ./artifacts
+
+        test -f "./artifacts/CTII.CoreCOM.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/TooPayZ.CoreCOM.${PACKAGE_VERSION}.nupkg"
+
+    - name: Verify package
+      run: |
+        PACKAGE="./artifacts/CTII.CoreCOM.${PACKAGE_VERSION}.nupkg"
+
+        if [ ! -f "$PACKAGE" ]; then
+          echo "Package not found: $PACKAGE"
+          exit 1
+        fi
+
+        echo "Checking package contents..."
+
+        unzip -l "$PACKAGE"
+
+        unzip -l "$PACKAGE" | grep -q "CoreCOM.dll" || {
+          echo "CoreCOM.dll missing!"
+          exit 1
+        }
+
+        echo "Assemblies are included."
+
+        unzip -p "$PACKAGE" "*.nuspec" > ./artifacts/package.nuspec
+
+        # Verify CTII.JsonCore dependency exists.
+        grep -q 'id="CTII.JsonCore"' ./artifacts/package.nuspec || {
+          echo "CTII.JsonCore dependency missing!"
+          exit 1
+        }
+
+        echo "CTII.JsonCore dependency verified."
+
+    - name: Publish CTII
+      env:
+        GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+      run: |
+        PACKAGE="./artifacts/CTII.CoreCOM.${PACKAGE_VERSION}.nupkg"
+        
+        dotnet nuget push "$PACKAGE" \
+          --source "https://nuget.pkg.github.com/CTII-Bdg/index.json" \
+          --api-key "$GH_PACKAGES_TOKEN" \
+          --skip-duplicate
+
+    - name: Publish TooPayZ
+      env:
+        PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
+        PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
+      run: |
+        PACKAGE="./artifacts/TooPayZ.CoreCOM.${PACKAGE_VERSION}.nupkg"
+        PERSONAL_OWNER=$(echo "$PERSONAL_GH_PACKAGES_USER" | tr '[:upper:]' '[:lower:]')
+
+        dotnet nuget push "$PACKAGE" \
+          --source "https://nuget.pkg.github.com/${PERSONAL_OWNER}/index.json" \
+          --api-key "$PERSONAL_GH_PACKAGES_TOKEN" \
+          --skip-duplicate
