@@ -14,7 +14,8 @@ namespace CoreCOM.WinForm
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
             await using ComConnectionManager connectionManager = new();
-            Application.Run(new MainForm(connectionManager));
+            ComConfigurationManager configurationManager = new(connectionManager);
+            Application.Run(new MainForm(configurationManager));
         }
     }
 }

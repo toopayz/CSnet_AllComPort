@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using CoreCOM.Configuration;
 using CoreCOM.Interfaces;
+using CoreCOM.WinForm.Configuration;
 using CoreCOM.WinForm.Models;
 using CoreCOM.WinForm.Services;
 
@@ -8,25 +10,57 @@ namespace CoreCOM.WinForm;
 public partial class MainForm : Form
 {
     //  ----------------------------------------------------------------------------------------
-    private readonly IComConnectionManager _connectionManager;
+    private readonly IComConfigurationManager _configurationManager;
+    private ConnectionViewModel? _selectedConnection;
     private ComConnectionController? _connectionController;
+
     private ComConnectionController ConnectionController => _connectionController
         ?? throw new InvalidOperationException("Connection controller has not been initialized.");
-    private ConnectionViewModel? _selectedConnection;
+
 
     //  ----------------------------------------------------------------------------------------
-    public MainForm(IComConnectionManager connectionManager)
+    public MainForm(IComConfigurationManager configurationManager)
     {
-        ArgumentNullException.ThrowIfNull(connectionManager);
-        _connectionManager = connectionManager;
+        ArgumentNullException.ThrowIfNull(configurationManager);
+        _configurationManager = configurationManager;
+
         InitializeComponent();
     }
-
-    private void MainForm_Load(object? sender, EventArgs e)
+    
+    private async void MainForm_Load(object? sender, EventArgs e)
     {
-        _connectionController = new ComConnectionController(_connectionManager);
-        connectionListView.SetConnections(ConnectionController.Connections);
-        comPortSettingsView.Enabled = false;
+        try
+        {
+            // Load or create JSON configuration and initialize COM connections.
+            await _configurationManager.LoadAsync(AppConfigurationPaths.ConfigurationFile);
+
+            // Initialize connection controller.
+            _connectionController = new ComConnectionController(_configurationManager);
+
+            // Bind connection list to controller.
+            connectionListView.SetConnections(ConnectionController.Connections);
+
+            // Disable settings until a connection is selected.
+            comPortSettingsView.Enabled = false;
+
+            // Register existing connections with the controller.
+            foreach (ComConnectionConfiguration item in _configurationManager.Connections)
+            {
+                IComPortService connection =
+                    _configurationManager.GetConnection(item.ConnectionId)
+                    ?? throw new InvalidOperationException(
+                        $"Connection '{item.ConnectionId}' was not found.");
+                ConnectionController.RegisterConnection(connection, item.ComPort, item.Commands);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Configuration Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
     }
 
     private void MainForm_FormClosed(object? sender, FormClosedEventArgs e)
@@ -40,8 +74,7 @@ public partial class MainForm : Form
 
     private void ConnectionListView_SelectionChanged(object? sender, ConnectionViewModel? e)
     {
-        if (_selectedConnection is not null)
-            _selectedConnection.PropertyChanged -= SelectedConnection_PropertyChanged;
+        _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
 
         _selectedConnection = e;
 
@@ -108,6 +141,5 @@ public partial class MainForm : Form
             comPortSettingsView.SetConnectionState(_selectedConnection.State);
         }
     }
-
 
 }

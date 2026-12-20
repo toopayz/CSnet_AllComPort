@@ -34,7 +34,26 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             this,
             new PropertyChangedEventArgs(propertyName));
     }
-
+    
+    private static ComPortSettings CloneSettings(ComPortSettings settings)
+    {
+        return new ComPortSettings
+        {
+            PortName = settings.PortName,
+            BaudRate = settings.BaudRate,
+            DataBits = settings.DataBits,
+            Parity = settings.Parity,
+            StopBits = settings.StopBits,
+            Handshake = settings.Handshake,
+            ReadTimeout = settings.ReadTimeout,
+            WriteTimeout = settings.WriteTimeout,
+            MaxReceiveMessageSize = settings.MaxReceiveMessageSize,
+            Terminator = settings.Terminator,
+            ReceiveTerminator = settings.ReceiveTerminator,
+            CommunicationMode = settings.CommunicationMode,
+            EncodingName = settings.EncodingName
+        };
+    }
 
     //  ------------------------------------------------------------------------------------------------
     public ConnectionViewModel(string connectionId, ComPortSettings settings, IEnumerable<string>? commands = null)
@@ -43,7 +62,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         ArgumentNullException.ThrowIfNull(settings);
 
         ConnectionId = connectionId;
-        Settings = settings;
+        Settings = CloneSettings(settings);
 
         if (commands is not null)
         {
@@ -51,4 +70,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
                 Commands.Add(command);
         }
     }
+
+
+    //  ------------------------------------------------------------------------------------------------
 }

@@ -2,16 +2,9 @@ using CoreCOM.Enums;
 
 namespace CoreCOM.Models;
 
-public class ComConnectionStateChangedEventArgs : EventArgs
+public class ComConnectionStateChangedEventArgs(ComConnectionState previousState, ComConnectionState currentState) : EventArgs
 {
-    public ComConnectionState PreviousState { get; }
-    public ComConnectionState CurrentState { get; }
-    public DateTime Timestamp { get; }
-
-    public ComConnectionStateChangedEventArgs(ComConnectionState previousState, ComConnectionState currentState)
-    {
-        PreviousState = previousState;
-        CurrentState = currentState;
-        Timestamp = DateTime.Now;
-    }
+    public ComConnectionState PreviousState { get; } = previousState;
+    public ComConnectionState CurrentState { get; } = currentState;
+    public DateTime Timestamp { get; } = DateTime.Now;
 }
