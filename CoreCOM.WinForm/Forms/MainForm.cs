@@ -2,6 +2,7 @@ using System.ComponentModel;
 using CoreCOM.Configuration;
 using CoreCOM.Interfaces;
 using CoreCOM.WinForm.Configuration;
+using CoreCOM.WinForm.Forms;
 using CoreCOM.WinForm.Models;
 using CoreCOM.WinForm.Services;
 
@@ -25,6 +26,10 @@ public partial class MainForm : Form
         _configurationManager = configurationManager;
 
         InitializeComponent();
+
+        comPortSettingsView.ApplySettingsRequested += ComPortSettingsView_ApplySettingsRequested;
+        connectionListView.AddConnectionRequested += ConnectionListView_AddConnectionRequested;
+        connectionListView.RemoveConnectionRequested += ConnectionListView_RemoveConnectionRequested;
     }
     
     private async void MainForm_Load(object? sender, EventArgs e)
@@ -63,6 +68,65 @@ public partial class MainForm : Form
         }
     }
 
+    private async void ConnectionListView_AddConnectionRequested(object? sender, EventArgs e)
+    {
+        using AddConnectionForm form = new();
+
+        if (form.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        try
+        {
+            ConnectionViewModel connection =
+                await ConnectionController.CreateConnectionAsync(form.ConnectionId, form.Settings);
+            // Select the newly created connection.
+            connectionListView.SelectConnection(connection);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Add Connection Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+    
+    private async void ConnectionListView_RemoveConnectionRequested(object? sender, ConnectionViewModel? connection)
+    {
+        if (connection is null)
+            return;
+
+        DialogResult result = MessageBox.Show(
+            $"Are you sure you want to remove '{connection.ConnectionId}'?",
+            "Remove Connection",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning);
+
+        if (result != DialogResult.Yes)
+            return;
+
+        try
+        {
+            await ConnectionController.RemoveConnectionAsync(connection.ConnectionId);
+
+            // Clear the previous selection.
+            _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
+            _selectedConnection = null;
+            comPortSettingsView.Enabled = false;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Remove Connection Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
     private void MainForm_FormClosed(object? sender, FormClosedEventArgs e)
     {
         _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
@@ -128,6 +192,33 @@ public partial class MainForm : Form
             MessageBox.Show(
                 ex.Message,
                 "Disconnection Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+
+    private async void ComPortSettingsView_ApplySettingsRequested(object? sender, EventArgs e)
+    {
+        ConnectionViewModel? selected = connectionListView.SelectedConnection;
+
+        if (selected is null)
+            return;
+
+        try
+        {
+            await ConnectionController.UpdateConnectionAsync(selected.ConnectionId);
+
+            MessageBox.Show(
+                "Connection settings saved successfully.",
+                "Settings Saved",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Settings Error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }

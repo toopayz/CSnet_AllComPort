@@ -75,6 +75,7 @@ namespace CoreCOM.WinForm.Controls
             // 
             lstConnections.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             lstConnections.BorderStyle = BorderStyle.FixedSingle;
+            lstConnections.Cursor = Cursors.Hand;
             lstConnections.FormattingEnabled = true;
             lstConnections.IntegralHeight = false;
             lstConnections.Location = new Point(9, 20);

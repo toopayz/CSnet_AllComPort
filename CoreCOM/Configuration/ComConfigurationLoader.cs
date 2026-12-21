@@ -39,7 +39,6 @@ internal class ComConfigurationLoader
         return _jsonService.SaveAsync(path, configuration, cancellationToken);
     }
 
-
     public async Task<ComConfiguration> LoadOrCreateAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

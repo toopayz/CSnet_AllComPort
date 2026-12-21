@@ -1,4 +1,3 @@
-
 using System.Collections.ObjectModel;
 using CoreCOM.Configuration;
 using CoreCOM.Interfaces;
@@ -12,7 +11,7 @@ public sealed class ComConnectionController : IDisposable
     //  ------------------------------------------------------------------------------------------------
     private readonly IComConfigurationManager _configurationManager;
     private readonly SynchronizationContext _synchronizationContext;
-    private readonly Dictionary<string, ConnectionEventHandlers > _eventHandlers = [];
+    private readonly Dictionary<string, ConnectionEventHandlers> _eventHandlers = [];
     private sealed record ConnectionEventHandlers(
         IComPortService Connection,
         EventHandler<ComConnectionStateChangedEventArgs> StateChanged,
@@ -55,6 +54,81 @@ public sealed class ComConnectionController : IDisposable
                     action();
             },
             null);
+    }
+
+    private void RebindConnectionEvents(string connectionId)
+    {
+        if (!_eventHandlers.TryGetValue(connectionId, out ConnectionEventHandlers? oldHandlers))
+            throw new InvalidOperationException($"Event handlers for connection '{connectionId}' were not found.");
+
+        IComPortService newConnection =
+            _configurationManager.GetConnection(connectionId)
+            ?? throw new InvalidOperationException($"Connection '{connectionId}' was not found after updating.");
+
+        // No replacement occurred.
+        if (ReferenceEquals(oldHandlers.Connection, newConnection))
+            return;
+
+        ConnectionViewModel viewModel = Connections
+            .First(x => x.ConnectionId == connectionId);
+
+        // Declare event handlers for the replacement connection.
+        void StateChangedHandler(object? _, ComConnectionStateChangedEventArgs e)
+        {
+            PostToUi(() => viewModel.State = e.CurrentState);
+        }
+
+        void DataReceivedHandler(object? sender, ComDataReceivedEventArgs e)
+        {
+            PostToUi(() => DataReceived?.Invoke(this, e));
+        }
+
+        void MessageReceivedHandler(object? sender, ComMessageReceivedEventArgs e)
+        {
+            PostToUi(() => MessageReceived?.Invoke(this, e));
+        }
+
+        void ErrorOccurredHandler(object? sender, ComErrorEventArgs e)
+        {
+            PostToUi(() => ErrorOccurred?.Invoke(this, e));
+        }
+
+        try
+        {
+            // Subscribe to the replacement connection first.
+            newConnection.StateChanged += StateChangedHandler;
+            newConnection.DataReceived += DataReceivedHandler;
+            newConnection.MessageReceived += MessageReceivedHandler;
+            newConnection.ErrorOccurred += ErrorOccurredHandler;
+        }
+        catch
+        {
+            // Roll back any partial subscriptions.
+            newConnection.StateChanged -= StateChangedHandler;
+            newConnection.DataReceived -= DataReceivedHandler;
+            newConnection.MessageReceived -= MessageReceivedHandler;
+            newConnection.ErrorOccurred -= ErrorOccurredHandler;
+
+            throw;
+        }
+
+        // Replacement subscriptions succeeded.
+        // Now detach the old connection.
+        oldHandlers.Connection.StateChanged -= oldHandlers.StateChanged;
+        oldHandlers.Connection.DataReceived -= oldHandlers.DataReceived;
+        oldHandlers.Connection.MessageReceived -= oldHandlers.MessageReceived;
+        oldHandlers.Connection.ErrorOccurred -= oldHandlers.ErrorOccurred;
+
+        // Update the registered handlers.
+        _eventHandlers[connectionId] = new ConnectionEventHandlers(
+            newConnection,
+            StateChangedHandler,
+            DataReceivedHandler,
+            MessageReceivedHandler,
+            ErrorOccurredHandler);
+
+        // Synchronize the ViewModel with the replacement connection.
+        viewModel.State = newConnection.State;
     }
 
 
@@ -109,7 +183,8 @@ public sealed class ComConnectionController : IDisposable
         ConnectionViewModel viewModel = new(
             connection.ConnectionId,
             settings,
-            commands);
+            commands,
+            connection.State);
 
         // Subscribe to connection events.
         void StateChangedHandler(object? _, ComConnectionStateChangedEventArgs e)
@@ -132,21 +207,35 @@ public sealed class ComConnectionController : IDisposable
             PostToUi(() => ErrorOccurred?.Invoke(this, e));
         }
 
-        connection.DataReceived += DataReceivedHandler;
-        connection.MessageReceived += MessageReceivedHandler;
-        connection.ErrorOccurred += ErrorOccurredHandler;
-        connection.StateChanged += StateChangedHandler;
+        try
+        {
+            connection.DataReceived += DataReceivedHandler;
+            connection.MessageReceived += MessageReceivedHandler;
+            connection.ErrorOccurred += ErrorOccurredHandler;
+            connection.StateChanged += StateChangedHandler;
 
-        _eventHandlers.Add(
-            connection.ConnectionId,
-            new ConnectionEventHandlers(
-                connection,
-                StateChangedHandler,
-                DataReceivedHandler,
-                MessageReceivedHandler,
-                ErrorOccurredHandler));
+            _eventHandlers.Add(
+                connection.ConnectionId,
+                new ConnectionEventHandlers(
+                    connection,
+                    StateChangedHandler,
+                    DataReceivedHandler,
+                    MessageReceivedHandler,
+                    ErrorOccurredHandler));
 
-        Connections.Add(viewModel);
+            Connections.Add(viewModel);
+        }
+        catch
+        {
+            connection.DataReceived -= DataReceivedHandler;
+            connection.MessageReceived -= MessageReceivedHandler;
+            connection.ErrorOccurred -= ErrorOccurredHandler;
+            connection.StateChanged -= StateChangedHandler;
+
+            _eventHandlers.Remove(connection.ConnectionId);
+
+            throw;
+        }
 
         return viewModel;
     }
@@ -161,15 +250,12 @@ public sealed class ComConnectionController : IDisposable
         if (viewModel is null)
             return;
 
-        IComPortService? connection = _configurationManager.GetConnection(connectionId);
-
-        if (connection is null)
-            return;
-
-        if (!_eventHandlers.Remove(connectionId, out ConnectionEventHandlers? handlers))
+        if (!_eventHandlers.TryGetValue(connectionId, out ConnectionEventHandlers? handlers))
         {
             throw new InvalidOperationException($"Event handlers for connection '{connectionId}' were not found.");
         }
+
+        IComPortService connection = handlers.Connection;
 
         // Unsubscribe before disposing the CoreCOM connection.
         connection.StateChanged -= handlers.StateChanged;
@@ -184,25 +270,25 @@ public sealed class ComConnectionController : IDisposable
         catch
         {
             // Check whether the connection still exists in the manager.
-            if (_configurationManager.GetConnection(connectionId) is not null)
+            if (ReferenceEquals(_configurationManager.GetConnection(connectionId), connection))
             {
                 // Removal did not complete; restore subscriptions.
                 connection.StateChanged += handlers.StateChanged;
                 connection.DataReceived += handlers.DataReceived;
                 connection.MessageReceived += handlers.MessageReceived;
                 connection.ErrorOccurred += handlers.ErrorOccurred;
-
-                _eventHandlers.Add(connectionId, handlers);
             }
             else
             {
                 // Connection was removed, even though disposal failed.
+                _eventHandlers.Remove(connectionId);
                 Connections.Remove(viewModel);
             }
 
             throw;
         }
 
+        _eventHandlers.Remove(connectionId);
         Connections.Remove(viewModel);
     }
 
@@ -218,24 +304,31 @@ public sealed class ComConnectionController : IDisposable
         await connection.CloseAsync(cancellationToken);
     }
 
-    public async Task SendTextAsync(string connectionId, string text, CancellationToken cancellationToken = default)
+    public async Task UpdateConnectionAsync(string connectionId, CancellationToken cancellationToken = default)
     {
-        IComPortService connection = GetConnection(connectionId);
-        await connection.SendTextAsync(text, cancellationToken);
-    }
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
 
-    public async Task SendAsync(string connectionId, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
-    {
-        IComPortService connection = GetConnection(connectionId);
-        await connection.SendAsync(data, cancellationToken);
+        ConnectionViewModel viewModel = Connections
+            .FirstOrDefault(x => x.ConnectionId == connectionId)
+            ?? throw new InvalidOperationException($"Connection '{connectionId}' does not exist.");
+
+        ComConnectionConfiguration configuration = new()
+        {
+            ConnectionId = viewModel.ConnectionId,
+            ComPort = viewModel.Settings,
+            Commands = [.. viewModel.Commands]
+        };
+
+        await _configurationManager.UpdateConnectionAsync(configuration, cancellationToken);
+        //  Rebind the event handlers to the updated connection.
+        RebindConnectionEvents(connectionId);
     }
 
     public void Dispose()
     {
-        if (Volatile.Read(ref _disposed))
+        if (Interlocked.Exchange(ref _disposed, true))
             return;
-
-        Volatile.Write(ref _disposed, true);
 
         foreach (ConnectionEventHandlers handlers in _eventHandlers.Values)
         {

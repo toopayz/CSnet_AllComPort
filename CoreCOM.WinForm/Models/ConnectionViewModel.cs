@@ -56,13 +56,14 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     }
 
     //  ------------------------------------------------------------------------------------------------
-    public ConnectionViewModel(string connectionId, ComPortSettings settings, IEnumerable<string>? commands = null)
+    public ConnectionViewModel(string connectionId, ComPortSettings settings, IEnumerable<string>? commands = null, ComConnectionState state = ComConnectionState.Closed)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
         ArgumentNullException.ThrowIfNull(settings);
 
         ConnectionId = connectionId;
         Settings = CloneSettings(settings);
+        _state = state;
 
         if (commands is not null)
         {

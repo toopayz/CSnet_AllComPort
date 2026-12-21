@@ -15,6 +15,7 @@ public partial class ComPortSettingsView : UserControl
     //  ----------------------------------------------------------------------------------------
     public event EventHandler? ConnectRequested;
     public event EventHandler? DisconnectRequested;
+    public event EventHandler? ApplySettingsRequested;
 
 
     //  ----------------------------------------------------------------------------------------
@@ -35,13 +36,13 @@ public partial class ComPortSettingsView : UserControl
         pnlSettingsHost.Controls.Add(_simpleView);
         pnlSettingsHost.Controls.Add(_detailedView);
 
-        _simpleView.ConnectRequested += (_, _) =>
-            ConnectRequested?.Invoke(this, EventArgs.Empty);
+        _simpleView.ConnectRequested += (_, _) => ConnectRequested?.Invoke(this, EventArgs.Empty);
 
-        _simpleView.DisconnectRequested += (_, _) =>
-            DisconnectRequested?.Invoke(this, EventArgs.Empty);
+        _simpleView.DisconnectRequested += (_, _) => DisconnectRequested?.Invoke(this, EventArgs.Empty);
 
         chkSimpleView.CheckedChanged += (_, _) => UpdateVisibleView();
+
+        btnApplySettings.Click += (_, _) => ApplySettingsRequested?.Invoke(this, EventArgs.Empty);
 
         UpdateVisibleView();
     }
