@@ -156,4 +156,11 @@ public partial class ComPortDetailedView : UserControl
             _isBinding = false;
         }
     }
+
+    public void SetConnectionState(ComConnectionState state)
+    {
+        Enabled = state is ComConnectionState.Closed
+                        or ComConnectionState.Faulted;
+    }
+
 }

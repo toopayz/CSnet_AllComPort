@@ -71,6 +71,8 @@ namespace CoreCOM.WinForm
             connectionListView.Size = new Size(218, 459);
             connectionListView.TabIndex = 0;
             connectionListView.SelectionChanged += ConnectionListView_SelectionChanged;
+            connectionListView.AddConnectionRequested += ConnectionListView_AddConnectionRequested;
+            connectionListView.RemoveConnectionRequested += ConnectionListView_RemoveConnectionRequested;
             // 
             // dataReceivingView
             // 
@@ -100,6 +102,7 @@ namespace CoreCOM.WinForm
             comPortSettingsView.TabIndex = 0;
             comPortSettingsView.ConnectRequested += ComPortSettingsView_ConnectRequested;
             comPortSettingsView.DisconnectRequested += ComPortSettingsView_DisconnectRequested;
+            comPortSettingsView.ApplySettingsRequested += ComPortSettingsView_ApplySettingsRequested;
             // 
             // MainForm
             // 

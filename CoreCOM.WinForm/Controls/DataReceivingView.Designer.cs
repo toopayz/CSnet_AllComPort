@@ -31,8 +31,9 @@ namespace CoreCOM.WinForm.Controls
             grpDataReceiving = new GroupBox();
             rtbReceivedData = new RichTextBox();
             panel1 = new Panel();
-            btnClearReceived = new Button();
             lblActivityStatus = new Label();
+            cboReceiveMode = new ComboBox();
+            btnClearReceived = new Button();
             grpDataReceiving.SuspendLayout();
             panel1.SuspendLayout();
             SuspendLayout();
@@ -68,8 +69,9 @@ namespace CoreCOM.WinForm.Controls
             // 
             // panel1
             // 
-            panel1.Controls.Add(btnClearReceived);
             panel1.Controls.Add(lblActivityStatus);
+            panel1.Controls.Add(cboReceiveMode);
+            panel1.Controls.Add(btnClearReceived);
             panel1.Dock = DockStyle.Bottom;
             panel1.Location = new Point(5, 229);
             panel1.Name = "panel1";
@@ -77,28 +79,41 @@ namespace CoreCOM.WinForm.Controls
             panel1.Size = new Size(563, 30);
             panel1.TabIndex = 22;
             // 
-            // btnClearReceived
-            // 
-            btnClearReceived.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnClearReceived.BackColor = Color.Gold;
-            btnClearReceived.Cursor = Cursors.Hand;
-            btnClearReceived.Location = new Point(482, 3);
-            btnClearReceived.Name = "btnClearReceived";
-            btnClearReceived.Size = new Size(75, 25);
-            btnClearReceived.TabIndex = 4;
-            btnClearReceived.Text = "Clear";
-            btnClearReceived.UseVisualStyleBackColor = false;
-            // 
             // lblActivityStatus
             // 
             lblActivityStatus.Dock = DockStyle.Fill;
             lblActivityStatus.ForeColor = Color.DimGray;
             lblActivityStatus.Location = new Point(3, 3);
             lblActivityStatus.Name = "lblActivityStatus";
-            lblActivityStatus.Size = new Size(557, 24);
+            lblActivityStatus.Size = new Size(361, 24);
             lblActivityStatus.TabIndex = 16;
             lblActivityStatus.Text = "Ready";
             lblActivityStatus.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // cboReceiveMode
+            // 
+            cboReceiveMode.Cursor = Cursors.Hand;
+            cboReceiveMode.Dock = DockStyle.Right;
+            cboReceiveMode.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboReceiveMode.FormattingEnabled = true;
+            cboReceiveMode.Items.AddRange(new object[] { "ASCII", "Hex" });
+            cboReceiveMode.Location = new Point(364, 3);
+            cboReceiveMode.Name = "cboReceiveMode";
+            cboReceiveMode.Size = new Size(121, 23);
+            cboReceiveMode.TabIndex = 17;
+            // 
+            // btnClearReceived
+            // 
+            btnClearReceived.BackColor = Color.Gold;
+            btnClearReceived.Cursor = Cursors.Hand;
+            btnClearReceived.Dock = DockStyle.Right;
+            btnClearReceived.Location = new Point(485, 3);
+            btnClearReceived.Name = "btnClearReceived";
+            btnClearReceived.Size = new Size(75, 24);
+            btnClearReceived.TabIndex = 4;
+            btnClearReceived.Text = "Clear";
+            btnClearReceived.UseVisualStyleBackColor = false;
+            btnClearReceived.Click += BtnClearReceived_Click;
             // 
             // DataReceivingView
             // 
@@ -119,5 +134,6 @@ namespace CoreCOM.WinForm.Controls
         private Panel panel1;
         private Button btnClearReceived;
         private Label lblActivityStatus;
+        private ComboBox cboReceiveMode;
     }
 }

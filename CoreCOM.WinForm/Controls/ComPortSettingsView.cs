@@ -69,6 +69,7 @@ public partial class ComPortSettingsView : UserControl
     public void SetConnectionState(ComConnectionState state)
     {
         _simpleView.SetConnectionState(state);
+        _detailedView.SetConnectionState(state);
     }
 
 }

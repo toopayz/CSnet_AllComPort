@@ -69,6 +69,7 @@ public sealed class ComConnectionManager : IComConnectionManager
 
             lock (_syncLock)
             {
+                ObjectDisposedException.ThrowIf(_disposed, this);
                 if (!_connections.Remove(connectionId, out connection))
                     return;
             }

@@ -86,15 +86,12 @@ public partial class ComPortSimpleView : UserControl
     {
         lblConnectionStatus.Text = $"Status : {state}";
 
-        bool isOpen = state == ComConnectionState.Open;
+        bool canEditSettings = state is ComConnectionState.Closed
+                                     or ComConnectionState.Faulted;
 
-        btnConnect.Enabled =
-            state == ComConnectionState.Closed
-            || state == ComConnectionState.Faulted;
-
-        btnDisconnect.Enabled = isOpen;
-        cboComPort.Enabled = !isOpen;
-        cboBaudRate.Enabled = !isOpen;
+        btnConnect.Enabled = canEditSettings;
+        btnDisconnect.Enabled = state == ComConnectionState.Open;
+        cboComPort.Enabled = canEditSettings;
+        cboBaudRate.Enabled = canEditSettings;
     }
-
 }

@@ -551,11 +551,26 @@ public sealed class ComPortService : IComPortService
             _lifecycleLock.Release();
         }
 
+        // Wait for any active receive callback to finish.
+        lock (_receiveProcessingLock)
+        {
+        }
+
         RaiseStateChanged();
 
         if (operationError is not null)
         {
             RaiseError(operationError);
+            ExceptionDispatchInfo.Capture(operationError).Throw();
+        }
+
+        DataReceived = null;
+        MessageReceived = null;
+        StateChanged = null;
+        ErrorOccurred = null;
+
+        if (operationError is not null)
+        {
             ExceptionDispatchInfo.Capture(operationError).Throw();
         }
 

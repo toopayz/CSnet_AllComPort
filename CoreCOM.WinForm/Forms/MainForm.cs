@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using CoreCOM.Configuration;
+using CoreCOM.Enums;
 using CoreCOM.Interfaces;
+using CoreCOM.Models;
 using CoreCOM.WinForm.Configuration;
 using CoreCOM.WinForm.Forms;
 using CoreCOM.WinForm.Models;
@@ -14,7 +16,6 @@ public partial class MainForm : Form
     private readonly IComConfigurationManager _configurationManager;
     private ConnectionViewModel? _selectedConnection;
     private ComConnectionController? _connectionController;
-
     private ComConnectionController ConnectionController => _connectionController
         ?? throw new InvalidOperationException("Connection controller has not been initialized.");
 
@@ -27,13 +28,14 @@ public partial class MainForm : Form
 
         InitializeComponent();
 
-        comPortSettingsView.ApplySettingsRequested += ComPortSettingsView_ApplySettingsRequested;
-        connectionListView.AddConnectionRequested += ConnectionListView_AddConnectionRequested;
-        connectionListView.RemoveConnectionRequested += ConnectionListView_RemoveConnectionRequested;
+        dataSendingView.SendRequested += DataSendingView_SendRequested;
     }
     
     private async void MainForm_Load(object? sender, EventArgs e)
     {
+        connectionListView.Enabled = false;
+        comPortSettingsView.Enabled = false;
+
         try
         {
             // Load or create JSON configuration and initialize COM connections.
@@ -55,19 +57,36 @@ public partial class MainForm : Form
                     _configurationManager.GetConnection(item.ConnectionId)
                     ?? throw new InvalidOperationException(
                         $"Connection '{item.ConnectionId}' was not found.");
+
                 ConnectionController.RegisterConnection(connection, item.ComPort, item.Commands);
             }
+            // Enable user interaction after initialization succeeds.
+            connectionListView.Enabled = true;
+            _connectionController.DataReceived += ConnectionController_DataReceived;
         }
         catch (Exception ex)
         {
             MessageBox.Show(
                 ex.Message,
-                "Configuration Error",
+                "Configuration Error, this caused application cannot continue.",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
+
+            Close();
         }
     }
 
+    private void MainForm_FormClosed(object? sender, FormClosedEventArgs e)
+    {
+        _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
+        _selectedConnection = null;
+
+        _connectionController?.Dispose();
+        _connectionController = null;
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
     private async void ConnectionListView_AddConnectionRequested(object? sender, EventArgs e)
     {
         using AddConnectionForm form = new();
@@ -125,36 +144,36 @@ public partial class MainForm : Form
         }
     }
 
-
-    //  ----------------------------------------------------------------------------------------
-    private void MainForm_FormClosed(object? sender, FormClosedEventArgs e)
-    {
-        _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
-        _selectedConnection = null;
-
-        _connectionController?.Dispose();
-        _connectionController = null;
-    }
-
     private void ConnectionListView_SelectionChanged(object? sender, ConnectionViewModel? e)
     {
         _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
 
         _selectedConnection = e;
+        dataReceivingView.Clear();
 
         if (_selectedConnection is null)
         {
             comPortSettingsView.Enabled = false;
+
+            dataSendingView.SetCommands([]);
+            dataSendingView.SetCommunicationMode(CommunicationMode.Text);
+            dataSendingView.Enabled = false;
             return;
         }
 
         _selectedConnection.PropertyChanged += SelectedConnection_PropertyChanged;
-
+        
         comPortSettingsView.Enabled = true;
         comPortSettingsView.BindSettings(_selectedConnection.Settings);
         comPortSettingsView.SetConnectionState(_selectedConnection.State);
+
+        dataSendingView.SetCommands(_selectedConnection.Commands);
+        dataSendingView.SetCommunicationMode(_selectedConnection.Settings.CommunicationMode);
+        dataSendingView.Enabled = true;
     }
 
+
+    //  ----------------------------------------------------------------------------------------
     private async void ComPortSettingsView_ConnectRequested(object? sender, EventArgs e)
     {
         ConnectionViewModel? selected = connectionListView.SelectedConnection;
@@ -232,5 +251,94 @@ public partial class MainForm : Form
             comPortSettingsView.SetConnectionState(_selectedConnection.State);
         }
     }
+
+
+    //  ----------------------------------------------------------------------------------------
+    private void ConnectionController_MessageReceived(object? sender, ComMessageReceivedEventArgs e)
+    {
+        if (sender is not IComPortService connection)
+            return;
+
+        if (_selectedConnection?.ConnectionId != connection.ConnectionId)
+            return;
+
+        string message = System.Text.Encoding.UTF8.GetString(e.Data);
+
+        dataReceivingView.AppendMessage(message);
+    }
+
+    private void ConnectionController_DataReceived(object? sender, ComDataReceivedEventArgs e)
+    {
+        if (sender is not IComPortService connection)
+            return;
+
+        if (_selectedConnection?.ConnectionId != connection.ConnectionId)
+            return;
+
+        dataReceivingView.AppendData(e.Data);
+    }
+
+    private async void DataSendingView_SendRequested(object? sender, EventArgs e)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        if (_selectedConnection.State != ComConnectionState.Open)
+        {
+            MessageBox.Show(
+                "Please connect before sending data.",
+                "Connection Not Open",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            switch (dataSendingView.SelectedCommunicationMode)
+            {
+                case CommunicationMode.Text:
+                    string text = dataSendingView.SendText;
+
+                    if (string.IsNullOrWhiteSpace(text))
+                        return;
+
+                    await ConnectionController.SendTextAsync(_selectedConnection.ConnectionId, text);
+                    break;
+
+                case CommunicationMode.Hex:
+                    byte[] bytes = dataSendingView.SendBytes;
+
+                    if (bytes.Length == 0)
+                        return;
+
+                    await ConnectionController.SendAsync(_selectedConnection.ConnectionId, bytes);
+                    break;
+
+                case CommunicationMode.Binary:
+                    byte[] binaryBytes = dataSendingView.SendBinaryBytes;
+
+                    if (binaryBytes.Length == 0)
+                        return;
+
+                    await ConnectionController.SendAsync(_selectedConnection.ConnectionId, binaryBytes);
+                    break;
+
+                default:
+                    throw new InvalidOperationException("Unsupported communication mode.");
+            }
+
+            //dataSendingView.ClearInput();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Send Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+
 
 }

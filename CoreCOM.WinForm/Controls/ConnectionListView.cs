@@ -96,6 +96,13 @@ public partial class ConnectionListView : UserControl
 
     public void SelectConnection(ConnectionViewModel? connection)
     {
+        if (connection is not null &&
+            (_connections is null || !_connections.Contains(connection)))
+        {
+            throw new ArgumentException("The connection does not belong to this connection list.",
+                nameof(connection));
+        }
+
         lstConnections.SelectedItem = connection;
     }
 
