@@ -1,3 +1,4 @@
+using CoreCOM.Exceptions;
 using CoreCOM.Interfaces;
 using CoreCOM.Models;
 
@@ -6,7 +7,7 @@ namespace CoreCOM.Services;
 public sealed class ComConnectionManager : IComConnectionManager
 {
     //  ----------------------------------------------------------------------------------------
-    private readonly Dictionary<string, IComPortService> _connections = [];
+    private readonly Dictionary<string, IComPortService> _connections = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
     private readonly object _syncLock = new();
     private bool _disposed;
@@ -24,6 +25,8 @@ public sealed class ComConnectionManager : IComConnectionManager
         }
     }
 
+
+    //  ----------------------------------------------------------------------------------------
     public IComPortService CreateConnection(string connectionId, ComPortSettings settings)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
@@ -35,10 +38,7 @@ public sealed class ComConnectionManager : IComConnectionManager
             if (_connections.ContainsKey(connectionId))
                 throw new InvalidOperationException($"Connection ID '{connectionId}' already exists.");
 
-            IComPortService connection = new ComPortService(
-                connectionId,
-                settings);
-
+            IComPortService connection = new ComPortService(connectionId, settings);
             _connections.Add(connectionId, connection);
 
             return connection;
@@ -51,9 +51,7 @@ public sealed class ComConnectionManager : IComConnectionManager
 
         lock (_syncLock)
         {
-            _connections.TryGetValue(
-                connectionId,
-                out IComPortService? connection);
+            _connections.TryGetValue(connectionId, out IComPortService? connection);
 
             return connection;
         }
@@ -71,11 +69,58 @@ public sealed class ComConnectionManager : IComConnectionManager
 
             lock (_syncLock)
             {
+                ObjectDisposedException.ThrowIf(_disposed, this);
                 if (!_connections.Remove(connectionId, out connection))
                     return;
             }
 
             await connection.DisposeAsync();
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
+    public async Task ReplaceConnectionAsync(string connectionId, ComPortSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        await _lifecycleLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            IComPortService oldConnection;
+            IComPortService newConnection;
+
+            lock (_syncLock)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+
+                if (!_connections.TryGetValue(
+                    connectionId,
+                    out oldConnection!))
+                {
+                    throw new InvalidOperationException($"Connection '{connectionId}' does not exist.");
+                }
+
+                // Construct first. If this fails, the old connection remains.
+                newConnection = new ComPortService(connectionId, settings);
+
+                // Atomically replace the registered connection.
+                _connections[connectionId] = newConnection;
+            }
+
+            // Dispose the old connection after replacement.
+            try
+            {
+                await oldConnection.DisposeAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new ComConnectionReplacementException(connectionId, ex);
+            }
         }
         finally
         {

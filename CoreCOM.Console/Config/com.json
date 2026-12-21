@@ -12,7 +12,7 @@
         "ReadTimeout": 1000,
         "WriteTimeout": 1000,
         "MaxReceiveMessageSize": 65536,
-        "Terminator": "NONE",
+        "Terminator": "None",
         "ReceiveTerminator": "CRLF",
         "CommunicationMode": "Text",
         "EncodingName": "UTF-8"

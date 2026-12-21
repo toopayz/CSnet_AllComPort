@@ -1,5 +1,3 @@
-using System.IO.Ports;
-using CoreCOM.Enums;
 using CoreCOM.Models;
 
 namespace CoreCOM.Configuration;

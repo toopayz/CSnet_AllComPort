@@ -229,7 +229,7 @@ public sealed class ComPortService : IComPortService
     {
         return terminator switch
         {
-            ComTerminator.NONE => [],
+            ComTerminator.None => [],
             ComTerminator.CR => [0x0D],
             ComTerminator.LF => [0x0A],
             ComTerminator.CRLF => [0x0D, 0x0A],
@@ -280,16 +280,11 @@ public sealed class ComPortService : IComPortService
                 if (terminatorIndex > _settings.MaxReceiveMessageSize)
                 {
                     overflowDetected = true;
-
                     _receiveBuffer.RemoveRange(0, terminatorIndex + terminator.Length);
-
                     continue;
                 }
 
-                byte[] message = _receiveBuffer
-                    .GetRange(0, terminatorIndex)
-                    .ToArray();
-
+                byte[] message = [.. _receiveBuffer.GetRange(0, terminatorIndex)];
                 messages.Add(message);
 
                 _receiveBuffer.RemoveRange(0, terminatorIndex + terminator.Length);
@@ -496,7 +491,7 @@ public sealed class ComPortService : IComPortService
 
         string terminator = _settings.Terminator switch
         {
-            ComTerminator.NONE => string.Empty,
+            ComTerminator.None => string.Empty,
             ComTerminator.CR => "\r",
             ComTerminator.LF => "\n",
             ComTerminator.CRLF => "\r\n",
@@ -556,11 +551,26 @@ public sealed class ComPortService : IComPortService
             _lifecycleLock.Release();
         }
 
+        // Wait for any active receive callback to finish.
+        lock (_receiveProcessingLock)
+        {
+        }
+
         RaiseStateChanged();
 
         if (operationError is not null)
         {
             RaiseError(operationError);
+            ExceptionDispatchInfo.Capture(operationError).Throw();
+        }
+
+        DataReceived = null;
+        MessageReceived = null;
+        StateChanged = null;
+        ErrorOccurred = null;
+
+        if (operationError is not null)
+        {
             ExceptionDispatchInfo.Capture(operationError).Throw();
         }
 

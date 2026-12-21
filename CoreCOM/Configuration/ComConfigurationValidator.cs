@@ -1,11 +1,10 @@
-
 using System.IO.Ports;
 using System.Text;
 using CoreCOM.Models;
 
 namespace CoreCOM.Configuration;
 
-public class ComConfigurationValidator
+public static class ComConfigurationValidator
 {
     public static List<string> Validate(ComConfiguration configuration)
     {
@@ -19,15 +18,8 @@ public class ComConfigurationValidator
             return errors;
         }
 
-        if (configuration.Connections.Count == 0)
-        {
-            errors.Add("At least one connection must be configured.");
-            return errors;
-        }
-
-        HashSet<string> connectionIds = [];
-        HashSet<string> portNames = [];
-
+        HashSet<string> connectionIds = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> portNames = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (ComConnectionConfiguration connection in configuration.Connections)
         {

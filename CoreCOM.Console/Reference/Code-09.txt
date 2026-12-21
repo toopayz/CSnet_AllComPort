@@ -86,7 +86,7 @@ if (connection.State != ComConnectionState.Open)
 }
 
 //  ----------------------------------------------------------------------------------------
-//  "Terminator": "NONE",
+//  "Terminator": "None",
 //  "ReceiveTerminator": "CRLF",
 
 // First transmission: no terminator
