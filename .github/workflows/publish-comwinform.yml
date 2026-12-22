@@ -3,7 +3,7 @@ name: Publish to GitHub NuGet Packages
 on:
   push:
     tags:
-      - 'gridwinform-v*.*.*'
+      - 'comwinform-v*.*.*'
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
 
     - name: Set package version
       run: |
-        PACKAGE_VERSION=${GITHUB_REF_NAME#gridwinform-v}
+        PACKAGE_VERSION=${GITHUB_REF_NAME#comwinform-v}
 
         if [[ ! "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
           echo "::error::Invalid package version: $PACKAGE_VERSION"
@@ -67,13 +67,13 @@ jobs:
 
     - name: Restore dependencies
       run: |
-        dotnet restore GridWinForm/GridWinForm.csproj \
+        dotnet restore CoreCOM.WinForm/CoreCOM.WinForm.csproj \
           --configfile NuGet.config \
           -p:EnableWindowsTargeting=true
 
     - name: Build
       run: |
-        dotnet build GridWinForm/GridWinForm.csproj \
+        dotnet build CoreCOM.WinForm/CoreCOM.WinForm.csproj \
           --configuration Release \
           --no-restore \
           -p:EnableWindowsTargeting=true
@@ -83,7 +83,7 @@ jobs:
 
     - name: Package CTII
       run: |
-        dotnet pack GridWinForm/GridWinForm.csproj \
+        dotnet pack CoreCOM.WinForm/CoreCOM.WinForm.csproj \
           --configuration Release \
           --no-restore \
           -p:EnableWindowsTargeting=true \
@@ -92,24 +92,24 @@ jobs:
 
     - name: Package TooPayZ
       run: |
-        dotnet pack GridWinForm/GridWinForm.csproj \
+        dotnet pack CoreCOM.WinForm/CoreCOM.WinForm.csproj \
           --configuration Release \
           --no-restore \
           -p:EnableWindowsTargeting=true \
           -p:Version="${PACKAGE_VERSION}" \
-          -p:PackageId=TooPayZ.GridWinForm \
+          -p:PackageId=TooPayZ.COMWinForm \
           -o ./artifacts
 
     - name: Verify generated packages
       run: |
         ls -lh ./artifacts
 
-        test -f "./artifacts/CTII.GridWinForm.${PACKAGE_VERSION}.nupkg"
-        test -f "./artifacts/TooPayZ.GridWinForm.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/CTII.COMWinForm.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/TooPayZ.COMWinForm.${PACKAGE_VERSION}.nupkg"
 
     - name: Verify package
       run: |
-        PACKAGE="./artifacts/CTII.GridWinForm.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/CTII.COMWinForm.${PACKAGE_VERSION}.nupkg"
 
         if [ ! -f "$PACKAGE" ]; then
           echo "Package not found: $PACKAGE"
@@ -120,13 +120,13 @@ jobs:
 
         unzip -l "$PACKAGE"
 
-        unzip -l "$PACKAGE" | grep -q "GridWinForm.dll" || {
-          echo "GridWinForm.dll missing!"
+        unzip -l "$PACKAGE" | grep -q "COMWinForm.dll" || {
+          echo "COMWinForm.dll missing!"
           exit 1
         }
 
-        unzip -l "$PACKAGE" | grep -q "GridCore.dll" || {
-          echo "GridCore.dll missing!"
+        unzip -l "$PACKAGE" | grep -q "CoreCOM.dll" || {
+          echo "CoreCOM.dll missing!"
           exit 1
         }
 
@@ -140,20 +140,20 @@ jobs:
           exit 1
         }
 
-        # Verify GridCore is not a separate NuGet dependency.
-        if grep -q 'id="CTII.GridCore"' ./artifacts/package.nuspec; then
-          echo "Unexpected CTII.GridCore NuGet dependency!"
+        # Verify CoreCOM is not a separate NuGet dependency.
+        if grep -q 'id="CTII.CoreCOM"' ./artifacts/package.nuspec; then
+          echo "Unexpected CTII.CoreCOM NuGet dependency!"
           exit 1
         fi
 
         echo "CTII.JsonCore dependency verified."
-        echo "No separate CTII.GridCore dependency found."
+        echo "No separate CTII.CoreCOM dependency found."
 
     - name: Publish CTII
       env:
         GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
       run: |
-        PACKAGE="./artifacts/CTII.GridWinForm.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/CTII.COMWinForm.${PACKAGE_VERSION}.nupkg"
         
         dotnet nuget push "$PACKAGE" \
           --source "https://nuget.pkg.github.com/CTII-Bdg/index.json" \
@@ -165,7 +165,7 @@ jobs:
         PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
         PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
       run: |
-        PACKAGE="./artifacts/TooPayZ.GridWinForm.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/TooPayZ.COMWinForm.${PACKAGE_VERSION}.nupkg"
         PERSONAL_OWNER=$(echo "$PERSONAL_GH_PACKAGES_USER" | tr '[:upper:]' '[:lower:]')
 
         dotnet nuget push "$PACKAGE" \
