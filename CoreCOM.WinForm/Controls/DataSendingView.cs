@@ -6,6 +6,7 @@ public partial class DataSendingView : UserControl
 {
     public event EventHandler? SendRequested;
     public string SendText => txtSendData.Text;
+    public string CommandText => cboCommands.Text.Trim();
 
     public byte[] SendBytes
     {
@@ -81,11 +82,6 @@ public partial class DataSendingView : UserControl
             cboCommands.Items.Add(command);
     }
 
-    public void ClearInput()
-    {
-        txtSendData.Clear();
-    }
-
     public void SetCommunicationMode(CommunicationMode mode)
     {
         cboCommunicationMode.Items.Clear();
@@ -93,7 +89,18 @@ public partial class DataSendingView : UserControl
         {
             cboCommunicationMode.Items.Add(item);
         }
-        cboCommunicationMode.SelectedIndex = 0;
+        cboCommunicationMode.SelectedItem = mode;
+    }
+
+    public void ClearInput()
+    {
+        txtSendData.Clear();
+    }
+
+    public void ClearCommandText()
+    {
+        cboCommands.SelectedIndex = -1;
+        cboCommands.Text = string.Empty;
     }
 
 

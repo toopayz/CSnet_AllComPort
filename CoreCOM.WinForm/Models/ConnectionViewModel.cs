@@ -25,7 +25,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
-
+    public List<byte[]> ReceivedData { get; } = [];
 
     //  ------------------------------------------------------------------------------------------------
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -72,6 +72,36 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         }
     }
 
+    public void RestoreSettings(ComPortSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        Settings.PortName = settings.PortName;
+        Settings.BaudRate = settings.BaudRate;
+        Settings.DataBits = settings.DataBits;
+        Settings.Parity = settings.Parity;
+        Settings.StopBits = settings.StopBits;
+        Settings.Handshake = settings.Handshake;
+        Settings.ReadTimeout = settings.ReadTimeout;
+        Settings.WriteTimeout = settings.WriteTimeout;
+        Settings.MaxReceiveMessageSize = settings.MaxReceiveMessageSize;
+        Settings.Terminator = settings.Terminator;
+        Settings.ReceiveTerminator = settings.ReceiveTerminator;
+        Settings.CommunicationMode = settings.CommunicationMode;
+        Settings.EncodingName = settings.EncodingName;
+    }
+
+    public void AddReceivedData(byte[] data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        ReceivedData.Add([.. data]);
+    }
+
+    public void ClearReceivedData()
+    {
+        ReceivedData.Clear();
+    }
 
     //  ------------------------------------------------------------------------------------------------
 }

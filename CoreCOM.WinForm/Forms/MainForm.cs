@@ -28,7 +28,9 @@ public partial class MainForm : Form
 
         InitializeComponent();
 
+        dataReceivingView.ClearRequested += DataReceivingView_ClearRequested;
         dataSendingView.SendRequested += DataSendingView_SendRequested;
+        dataReceivingView.ReceiveModeChanged += DataReceivingView_ReceiveModeChanged;
     }
     
     private async void MainForm_Load(object? sender, EventArgs e)
@@ -167,9 +169,18 @@ public partial class MainForm : Form
         comPortSettingsView.BindSettings(_selectedConnection.Settings);
         comPortSettingsView.SetConnectionState(_selectedConnection.State);
 
+        dataSendingView.ClearCommandText();
         dataSendingView.SetCommands(_selectedConnection.Commands);
         dataSendingView.SetCommunicationMode(_selectedConnection.Settings.CommunicationMode);
         dataSendingView.Enabled = true;
+
+        // Display previously received data for the selected connection.
+        dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+    }
+
+    private void DataReceivingView_ClearRequested(object? sender, EventArgs e)
+    {
+        _selectedConnection?.ClearReceivedData();
     }
 
 
@@ -225,6 +236,16 @@ public partial class MainForm : Form
 
         try
         {
+            selected.Settings.CommunicationMode = dataSendingView.SelectedCommunicationMode;
+
+            string command = dataSendingView.CommandText;
+
+            if (!string.IsNullOrWhiteSpace(command) &&
+                !selected.Commands.Contains(command, StringComparer.OrdinalIgnoreCase))
+            {
+                selected.Commands.Add(command);
+            }
+
             await ConnectionController.UpdateConnectionAsync(selected.ConnectionId);
 
             MessageBox.Show(
@@ -241,6 +262,16 @@ public partial class MainForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }
+        finally
+        {
+            ConnectionController.RestoreConnectionSettings(selected.ConnectionId);
+
+            comPortSettingsView.BindSettings(selected.Settings);
+            comPortSettingsView.SetConnectionState(selected.State);
+            dataSendingView.SetCommunicationMode(selected.Settings.CommunicationMode);
+            dataSendingView.SetCommands(selected.Commands);
+            dataSendingView.ClearCommandText();
+        }
     }
 
     private void SelectedConnection_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -254,28 +285,25 @@ public partial class MainForm : Form
 
 
     //  ----------------------------------------------------------------------------------------
-    private void ConnectionController_MessageReceived(object? sender, ComMessageReceivedEventArgs e)
-    {
-        if (sender is not IComPortService connection)
-            return;
-
-        if (_selectedConnection?.ConnectionId != connection.ConnectionId)
-            return;
-
-        string message = System.Text.Encoding.UTF8.GetString(e.Data);
-
-        dataReceivingView.AppendMessage(message);
-    }
-
     private void ConnectionController_DataReceived(object? sender, ComDataReceivedEventArgs e)
     {
         if (sender is not IComPortService connection)
             return;
 
-        if (_selectedConnection?.ConnectionId != connection.ConnectionId)
+        ConnectionViewModel? viewModel = ConnectionController.Connections
+            .FirstOrDefault(x => x.ConnectionId == connection.ConnectionId);
+
+        if (viewModel is null)
             return;
 
-        dataReceivingView.AppendData(e.Data);
+        // Store raw received bytes for this connection.
+        viewModel.AddReceivedData(e.Data);
+
+        // Update the visible display only when this connection is selected.
+        if (_selectedConnection?.ConnectionId == connection.ConnectionId)
+        {
+            dataReceivingView.RefreshData(viewModel.ReceivedData);
+        }
     }
 
     private async void DataSendingView_SendRequested(object? sender, EventArgs e)
@@ -340,5 +368,11 @@ public partial class MainForm : Form
         }
     }
 
+    private void DataReceivingView_ReceiveModeChanged(object? sender, EventArgs e)
+    {
+        if (_selectedConnection is null)
+            return;
 
+        dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+    }
 }

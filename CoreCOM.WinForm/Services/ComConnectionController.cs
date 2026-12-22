@@ -379,6 +379,25 @@ public sealed class ComConnectionController : IDisposable
         viewModel.State = newConnection.State;
     }
 
+    public void RestoreConnectionSettings(string connectionId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+
+        ConnectionViewModel viewModel = Connections
+            .FirstOrDefault(x => x.ConnectionId == connectionId)
+            ?? throw new InvalidOperationException($"Connection '{connectionId}' does not exist.");
+
+        ComConnectionConfiguration configuration =
+            _configurationManager.Connections.FirstOrDefault(
+                x => string.Equals(
+                    x.ConnectionId,
+                    connectionId,
+                    StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException($"Configuration for connection '{connectionId}' was not found.");
+
+        viewModel.RestoreSettings(configuration.ComPort);
+    }
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, true))

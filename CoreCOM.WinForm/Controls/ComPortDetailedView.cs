@@ -21,12 +21,12 @@ public partial class ComPortDetailedView : UserControl
 
         cboDataBits.Items.AddRange([5, 6, 7, 8]);
 
-        cboParity.Items.AddRange(Enum.GetValues<Parity>());
-        cboStopBits.Items.AddRange(Enum.GetValues<StopBits>());
-        cboHandshake.Items.AddRange(Enum.GetValues<Handshake>());
-        cboCommunicationMode.Items.AddRange(Enum.GetValues<CommunicationMode>());
-        cboTerminator.Items.AddRange(Enum.GetValues<ComTerminator>());
-        cboReceiveTerminator.Items.AddRange(Enum.GetValues<ComTerminator>());
+        cboParity.Items.AddRange(Enum.GetValues<Parity>().Cast<object>().ToArray());
+        cboStopBits.Items.AddRange(Enum.GetValues<StopBits>().Cast<object>().ToArray());
+        cboHandshake.Items.AddRange(Enum.GetValues<Handshake>().Cast<object>().ToArray());
+        cboCommunicationMode.Items.AddRange(Enum.GetValues<CommunicationMode>().Cast<object>().ToArray());
+        cboTerminator.Items.AddRange(Enum.GetValues<ComTerminator>().Cast<object>().ToArray());
+        cboReceiveTerminator.Items.AddRange(Enum.GetValues<ComTerminator>().Cast<object>().ToArray());
 
         cboEncoding.Items.AddRange(
             System.Text.Encoding.GetEncodings()
