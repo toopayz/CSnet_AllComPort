@@ -6,6 +6,6 @@ using ComCore.Services;
 
 
 //  ----------------------------------------------------------------------------------------
-string configPath = Path.Combine(AppContext.BaseDirectory, "Config", "com.json");
+string configPath = Path.Combine(AppContext.BaseDirectory, "Configuration", "com.json");
 
 //  ----------------------------------------------------------------------------------------

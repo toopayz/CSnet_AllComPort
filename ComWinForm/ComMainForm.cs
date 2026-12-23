@@ -10,7 +10,7 @@ using ComWinForm.Services;
 
 namespace ComWinForm;
 
-public partial class MainForm : Form
+public partial class ComMainForm : Form
 {
     //  ----------------------------------------------------------------------------------------
     private readonly IComConfigurationManager _configurationManager;
@@ -21,7 +21,7 @@ public partial class MainForm : Form
 
 
     //  ----------------------------------------------------------------------------------------
-    public MainForm(IComConfigurationManager configurationManager)
+    public ComMainForm(IComConfigurationManager configurationManager)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
         _configurationManager = configurationManager;

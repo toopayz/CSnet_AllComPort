@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="ComCore.Console/ComCore.Console.csproj" />
+  <Project Path="ComWinForm.Demo/ComWinForm.Demo.csproj" Id="cabbdd8b-3c5a-4edf-8482-3f2e4167b2d8" />
   <Project Path="ComWinForm/ComWinForm.csproj" />
   <Project Path="ComCore/ComCore.csproj" />
 </Solution>
