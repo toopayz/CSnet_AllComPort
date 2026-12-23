@@ -59,7 +59,7 @@ jobs:
           --configfile NuGet.config
 
         echo "All GitHub NuGet credentials validated successfully."
-        
+
     - name: Remove local NuGet source
       run: |
         dotnet nuget remove source local \
@@ -67,13 +67,13 @@ jobs:
 
     - name: Restore dependencies
       run: |
-        dotnet restore CoreCOM.WinForm/CoreCOM.WinForm.csproj \
+        dotnet restore ComWinForm/ComWinForm.csproj \
           --configfile NuGet.config \
           -p:EnableWindowsTargeting=true
 
     - name: Build
       run: |
-        dotnet build CoreCOM.WinForm/CoreCOM.WinForm.csproj \
+        dotnet build ComWinForm/ComWinForm.csproj \
           --configuration Release \
           --no-restore \
           -p:EnableWindowsTargeting=true
@@ -83,7 +83,7 @@ jobs:
 
     - name: Package CTII
       run: |
-        dotnet pack CoreCOM.WinForm/CoreCOM.WinForm.csproj \
+        dotnet pack ComWinForm/ComWinForm.csproj \
           --configuration Release \
           --no-restore \
           -p:EnableWindowsTargeting=true \
@@ -92,27 +92,27 @@ jobs:
 
     - name: Package TooPayZ
       run: |
-        dotnet pack CoreCOM.WinForm/CoreCOM.WinForm.csproj \
+        dotnet pack ComWinForm/ComWinForm.csproj \
           --configuration Release \
           --no-restore \
           -p:EnableWindowsTargeting=true \
           -p:Version="${PACKAGE_VERSION}" \
-          -p:PackageId=TooPayZ.COMWinForm \
+          -p:PackageVariant=TooPayZ \
           -o ./artifacts
 
     - name: Verify generated packages
       run: |
         ls -lh ./artifacts
 
-        test -f "./artifacts/CTII.COMWinForm.${PACKAGE_VERSION}.nupkg"
-        test -f "./artifacts/TooPayZ.COMWinForm.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/CTII.ComWinForm.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/TooPayZ.ComWinForm.${PACKAGE_VERSION}.nupkg"
 
-    - name: Verify package
+    - name: Verify packages
       run: |
-        PACKAGE="./artifacts/CTII.COMWinForm.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/CTII.ComWinForm.${PACKAGE_VERSION}.nupkg"
 
         if [ ! -f "$PACKAGE" ]; then
-          echo "Package not found: $PACKAGE"
+          echo "::error::Package not found: $PACKAGE"
           exit 1
         fi
 
@@ -120,13 +120,13 @@ jobs:
 
         unzip -l "$PACKAGE"
 
-        unzip -l "$PACKAGE" | grep -q "COMWinForm.dll" || {
-          echo "COMWinForm.dll missing!"
+        unzip -l "$PACKAGE" | grep -q "ComWinForm.dll" || {
+          echo "::error::ComWinForm.dll missing!"
           exit 1
         }
 
-        unzip -l "$PACKAGE" | grep -q "CoreCOM.dll" || {
-          echo "CoreCOM.dll missing!"
+        unzip -l "$PACKAGE" | grep -q "ComCore.dll" || {
+          echo "::error::ComCore.dll missing!"
           exit 1
         }
 
@@ -136,25 +136,29 @@ jobs:
 
         # Verify CTII.JsonCore dependency exists.
         grep -q 'id="CTII.JsonCore"' ./artifacts/package.nuspec || {
-          echo "CTII.JsonCore dependency missing!"
+          echo "::error::CTII.JsonCore dependency missing!"
           exit 1
         }
 
-        # Verify CoreCOM is not a separate NuGet dependency.
-        if grep -q 'id="CTII.CoreCOM"' ./artifacts/package.nuspec; then
-          echo "Unexpected CTII.CoreCOM NuGet dependency!"
+        grep -q 'id="System.IO.Ports"' ./artifacts/package.nuspec || {
+          echo "::error::System.IO.Ports dependency missing!"
+          exit 1
+        }
+
+        # Verify ComCore is not a separate NuGet dependency.
+        if grep -q 'id="CTII.ComCore"' ./artifacts/package.nuspec; then
+          echo "::error::Unexpected CTII.ComCore NuGet dependency!"
           exit 1
         fi
 
-        echo "CTII.JsonCore dependency verified."
-        echo "No separate CTII.CoreCOM dependency found."
+        echo "Package contents and dependencies verified."
 
     - name: Publish CTII
       env:
         GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
       run: |
-        PACKAGE="./artifacts/CTII.COMWinForm.${PACKAGE_VERSION}.nupkg"
-        
+        PACKAGE="./artifacts/CTII.ComWinForm.${PACKAGE_VERSION}.nupkg"
+
         dotnet nuget push "$PACKAGE" \
           --source "https://nuget.pkg.github.com/CTII-Bdg/index.json" \
           --api-key "$GH_PACKAGES_TOKEN" \
@@ -165,7 +169,7 @@ jobs:
         PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
         PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
       run: |
-        PACKAGE="./artifacts/TooPayZ.COMWinForm.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/TooPayZ.ComWinForm.${PACKAGE_VERSION}.nupkg"
         PERSONAL_OWNER=$(echo "$PERSONAL_GH_PACKAGES_USER" | tr '[:upper:]' '[:lower:]')
 
         dotnet nuget push "$PACKAGE" \

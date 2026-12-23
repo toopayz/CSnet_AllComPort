@@ -59,7 +59,7 @@ jobs:
           --configfile NuGet.config
 
         echo "All GitHub NuGet credentials validated successfully."
-        
+
     - name: Remove local NuGet source
       run: |
         dotnet nuget remove source local \
@@ -67,12 +67,12 @@ jobs:
 
     - name: Restore dependencies
       run: |
-        dotnet restore CoreCOM/CoreCOM.csproj \
+        dotnet restore ComCore/ComCore.csproj \
           --configfile NuGet.config
 
     - name: Build
       run: |
-        dotnet build CoreCOM/CoreCOM.csproj \
+        dotnet build ComCore/ComCore.csproj \
           --configuration Release \
           --no-restore
 
@@ -81,7 +81,7 @@ jobs:
 
     - name: Package CTII
       run: |
-        dotnet pack CoreCOM/CoreCOM.csproj \
+        dotnet pack ComCore/ComCore.csproj \
           --configuration Release \
           --no-build \
           --no-restore \
@@ -90,24 +90,24 @@ jobs:
 
     - name: Package TooPayZ
       run: |
-        dotnet pack CoreCOM/CoreCOM.csproj \
+        dotnet pack ComCore/ComCore.csproj \
           --configuration Release \
           --no-build \
           --no-restore \
           -p:Version="${PACKAGE_VERSION}" \
-          -p:PackageId=TooPayZ.CoreCOM \
+          -p:PackageId=TooPayZ.ComCore \
           -o ./artifacts
 
     - name: Verify generated packages
       run: |
         ls -lh ./artifacts
 
-        test -f "./artifacts/CTII.CoreCOM.${PACKAGE_VERSION}.nupkg"
-        test -f "./artifacts/TooPayZ.CoreCOM.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/CTII.ComCore.${PACKAGE_VERSION}.nupkg"
+        test -f "./artifacts/TooPayZ.ComCore.${PACKAGE_VERSION}.nupkg"
 
-    - name: Verify package
+    - name: Verify packages
       run: |
-        PACKAGE="./artifacts/CTII.CoreCOM.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/CTII.ComCore.${PACKAGE_VERSION}.nupkg"
 
         if [ ! -f "$PACKAGE" ]; then
           echo "Package not found: $PACKAGE"
@@ -118,12 +118,12 @@ jobs:
 
         unzip -l "$PACKAGE"
 
-        unzip -l "$PACKAGE" | grep -q "CoreCOM.dll" || {
-          echo "CoreCOM.dll missing!"
+        unzip -l "$PACKAGE" | grep -q "ComCore.dll" || {
+          echo "ComCore.dll missing!"
           exit 1
         }
 
-        echo "Assemblies are included."
+        echo "ComCore.dll verified."
 
         unzip -p "$PACKAGE" "*.nuspec" > ./artifacts/package.nuspec
 
@@ -133,14 +133,19 @@ jobs:
           exit 1
         }
 
-        echo "CTII.JsonCore dependency verified."
+        grep -q 'id="System.IO.Ports"' ./artifacts/package.nuspec || {
+          echo "System.IO.Ports dependency missing!"
+          exit 1
+        }
+
+        echo "Package contents and dependencies verified."
 
     - name: Publish CTII
       env:
         GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
       run: |
-        PACKAGE="./artifacts/CTII.CoreCOM.${PACKAGE_VERSION}.nupkg"
-        
+        PACKAGE="./artifacts/CTII.ComCore.${PACKAGE_VERSION}.nupkg"
+
         dotnet nuget push "$PACKAGE" \
           --source "https://nuget.pkg.github.com/CTII-Bdg/index.json" \
           --api-key "$GH_PACKAGES_TOKEN" \
@@ -151,7 +156,7 @@ jobs:
         PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
         PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
       run: |
-        PACKAGE="./artifacts/TooPayZ.CoreCOM.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/TooPayZ.ComCore.${PACKAGE_VERSION}.nupkg"
         PERSONAL_OWNER=$(echo "$PERSONAL_GH_PACKAGES_USER" | tr '[:upper:]' '[:lower:]')
 
         dotnet nuget push "$PACKAGE" \
