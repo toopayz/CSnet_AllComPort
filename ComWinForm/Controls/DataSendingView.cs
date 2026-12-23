@@ -7,6 +7,7 @@ public partial class DataSendingView : UserControl
     public event EventHandler? SendRequested;
     public string SendText => txtSendData.Text;
     public string CommandText => cboCommands.Text.Trim();
+    public bool IsClearAfterSend => chkClearSend.Checked;
 
     public byte[] SendBytes
     {

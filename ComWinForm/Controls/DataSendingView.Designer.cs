@@ -36,11 +36,13 @@ namespace ComWinForm.Controls
             txtSendData = new TextBox();
             cboCommands = new ComboBox();
             lblCommand = new Label();
+            chkClearSend = new CheckBox();
             grpDataSending.SuspendLayout();
             SuspendLayout();
             // 
             // grpDataSending
             // 
+            grpDataSending.Controls.Add(chkClearSend);
             grpDataSending.Controls.Add(cboCommunicationMode);
             grpDataSending.Controls.Add(lblCommunicationMode);
             grpDataSending.Controls.Add(lblSendData);
@@ -122,6 +124,19 @@ namespace ComWinForm.Controls
             lblCommand.TabIndex = 16;
             lblCommand.Text = "Command  :";
             // 
+            // chkClearSend
+            // 
+            chkClearSend.AutoSize = true;
+            chkClearSend.Checked = true;
+            chkClearSend.CheckState = CheckState.Checked;
+            chkClearSend.Cursor = Cursors.Hand;
+            chkClearSend.Location = new Point(425, 29);
+            chkClearSend.Name = "chkClearSend";
+            chkClearSend.Size = new Size(109, 19);
+            chkClearSend.TabIndex = 23;
+            chkClearSend.Text = "Clear after Send";
+            chkClearSend.UseVisualStyleBackColor = true;
+            // 
             // DataSendingView
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -144,6 +159,7 @@ namespace ComWinForm.Controls
         private Label lblSendData;
         private ComboBox cboCommunicationMode;
         private Label lblCommunicationMode;
+        private CheckBox chkClearSend;
     }
 }
 

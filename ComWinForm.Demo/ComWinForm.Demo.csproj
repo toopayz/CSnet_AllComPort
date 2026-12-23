@@ -9,13 +9,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Remove="C:\Users\ino_p\.nuget\packages\ctii.comwinform\1.0.4\contentFiles\any\net10.0-windows7.0\Configurations\ComConfig.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Config\ComConfig.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CTII.ComWinForm" Version="1.0.3" />
+    <PackageReference Include="CTII.ComWinForm" Version="1.0.4" />
   </ItemGroup>
 
 </Project>
