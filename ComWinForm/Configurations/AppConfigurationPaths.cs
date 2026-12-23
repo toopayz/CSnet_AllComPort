@@ -10,4 +10,3 @@ public static class AppConfigurationPaths
     public static string ConfigurationFile =>
         Path.Combine(ConfigurationDirectory, "comconfig.json");
 }
-

@@ -15,7 +15,7 @@ namespace ComWinForm
             ApplicationConfiguration.Initialize();
             await using ComConnectionManager connectionManager = new();
             ComConfigurationManager configurationManager = new(connectionManager);
-            Application.Run(new MainForm(configurationManager));
+            Application.Run(new ComMainForm(configurationManager));
         }
     }
 }

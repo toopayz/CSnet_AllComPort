@@ -1,4 +1,4 @@
-﻿using System.IO.Ports;
+using System.IO.Ports;
 using System.Runtime.ExceptionServices;
 using System.Text;
 using ComCore.Configuration;
@@ -11,16 +11,19 @@ namespace ComCore.Services;
 public sealed class ComPortService : IComPortService
 {
     //  ----------------------------------------------------------------------------------------
+    private bool _isDispatchingStateChanges;
+    private readonly object _stateLock = new();
+    private readonly object _stateNotificationLock = new();
+    private readonly object _receiveProcessingLock = new();
+    private readonly object _receiveBufferLock = new();
     private readonly ComPortSettings _settings;
     private readonly SerialPort _serialPort;
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
-    private readonly object _stateLock = new();
-    private readonly object _stateNotificationLock = new();
     private readonly Queue<ComConnectionStateChangedEventArgs> _pendingStateChanges = [];
-    private readonly object _receiveProcessingLock = new();
-    private readonly object _receiveBufferLock = new();
     private readonly List<byte> _receiveBuffer = [];
-    private bool _isDispatchingStateChanges;
+    private CancellationTokenSource? _portMonitorCts;
+    private Task? _portMonitorTask;
+    private static readonly TimeSpan PortMonitorInterval = TimeSpan.FromSeconds(2);
     private ComConnectionState _state = ComConnectionState.Closed;
     private bool _disposed;
 
@@ -304,6 +307,134 @@ public sealed class ComPortService : IComPortService
 
 
     //  ----------------------------------------------------------------------------------------
+    private void StartPortMonitor()
+    {
+        if (_portMonitorTask is { IsCompleted: false })
+        {
+            // The previous monitor may still be finishing after disconnection.
+            CancellationTokenSource? previousCts = _portMonitorCts;
+            Task? previousTask = _portMonitorTask;
+
+            _portMonitorCts = null;
+            _portMonitorTask = null;
+
+            if (previousCts is not null)
+            {
+                previousCts.Cancel();
+                _ = DisposePortMonitorAsync(previousCts, previousTask);
+            }
+        }
+        else
+        {
+            _portMonitorCts?.Dispose();
+        }
+
+        _portMonitorCts = new CancellationTokenSource();
+        _portMonitorTask = MonitorPortAvailabilityAsync(_portMonitorCts.Token);
+    }
+
+    private Task? CancelPortMonitor()
+    {
+        CancellationTokenSource? cts = _portMonitorCts;
+        Task? task = _portMonitorTask;
+
+        _portMonitorCts = null;
+        _portMonitorTask = null;
+
+        if (cts is null)
+            return null;
+
+        cts.Cancel();
+
+        return DisposePortMonitorAsync(cts, task);
+    }
+
+    private static async Task DisposePortMonitorAsync(CancellationTokenSource cts, Task? task)
+    {
+        try
+        {
+            if (task is not null)
+                await task;
+        }
+        finally
+        {
+            cts.Dispose();
+        }
+    }
+
+    private async Task MonitorPortAvailabilityAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                await Task.Delay(PortMonitorInterval, cancellationToken);
+
+                bool portAvailable = SerialPort.GetPortNames()
+                    .Contains(PortName, StringComparer.OrdinalIgnoreCase);
+
+                if (!portAvailable)
+                {
+                    bool disconnected =
+                        await HandlePortDisconnectionAsync(cancellationToken);
+
+                    if (disconnected)
+                        return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
+        {
+            // Monitoring was stopped intentionally.
+        }
+    }
+
+    private async Task<bool> HandlePortDisconnectionAsync(CancellationToken cancellationToken)
+    {
+        await _lifecycleLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            if (_disposed || State != ComConnectionState.Open)
+                return true;
+
+            // Confirm that the port is still unavailable.
+            if (SerialPort.GetPortNames()
+                .Contains(PortName, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            try
+            {
+                if (_serialPort.IsOpen)
+                    _serialPort.Close();
+            }
+            catch
+            {
+                // The device may already have been physically disconnected.
+            }
+
+            lock (_receiveBufferLock)
+            {
+                _receiveBuffer.Clear();
+            }
+
+            SetState(ComConnectionState.Faulted);
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+
+        RaiseStateChanged();
+        RaiseError(new IOException($"COM port {PortName} was disconnected."));
+        return true;
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
     public ComPortService(string connectionId, ComPortSettings settings)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
@@ -368,8 +499,8 @@ public sealed class ComPortService : IComPortService
             try
             {
                 _serialPort.Open();
-
                 SetState(ComConnectionState.Open);
+                StartPortMonitor();
             }
             catch (Exception ex)
             {
@@ -394,6 +525,7 @@ public sealed class ComPortService : IComPortService
     public async Task CloseAsync(CancellationToken cancellationToken = default)
     {
         Exception? operationError = null;
+        Task? monitorStopTask = null;
 
         await _lifecycleLock.WaitAsync(cancellationToken);
 
@@ -428,11 +560,16 @@ public sealed class ComPortService : IComPortService
             {
                 _receiveBuffer.Clear();
             }
+
+            monitorStopTask = CancelPortMonitor();
         }
         finally
         {
             _lifecycleLock.Release();
         }
+
+        if (monitorStopTask is not null)
+            await monitorStopTask;
 
         RaiseStateChanged();
 
@@ -506,6 +643,8 @@ public sealed class ComPortService : IComPortService
     public async ValueTask DisposeAsync()
     {
         Exception? operationError = null;
+        Task? monitorStopTask = null;
+
         await _lifecycleLock.WaitAsync();
 
         try
@@ -545,11 +684,16 @@ public sealed class ComPortService : IComPortService
             {
                 _receiveBuffer.Clear();
             }
+
+            monitorStopTask = CancelPortMonitor();
         }
         finally
         {
             _lifecycleLock.Release();
         }
+
+        if (monitorStopTask is not null)
+            await monitorStopTask;
 
         // Wait for any active receive callback to finish.
         lock (_receiveProcessingLock)
@@ -569,13 +713,10 @@ public sealed class ComPortService : IComPortService
         StateChanged = null;
         ErrorOccurred = null;
 
-        if (operationError is not null)
-        {
-            ExceptionDispatchInfo.Capture(operationError).Throw();
-        }
-
         GC.SuppressFinalize(this);
     }
    
+
+
 }
 

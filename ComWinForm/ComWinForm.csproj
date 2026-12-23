@@ -29,15 +29,23 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\ComCore\ComCore.csproj"
-                          PrivateAssets="all" />
+	  <None Remove="Configurations\comconfig.json" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Content Include="Configurations\ComConfig.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </Content>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\ComCore\ComCore.csproj" PrivateAssets="all" />
 		<PackageReference Include="CTII.JsonCore" Version="1.0.4" />
 		<PackageReference Include="System.IO.Ports" Version="11.0.0" />
 	</ItemGroup>
 
 	<!-- Add ComCore assembly to package -->
-	<Target Name="IncludeComCore"
-            DependsOnTargets="Build">
+	<Target Name="IncludeComCore" DependsOnTargets="Build">
 
 		<ItemGroup>
 			<BuildOutputInPackage Include="$(TargetDir)ComCore.dll">
