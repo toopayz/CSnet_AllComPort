@@ -1,0 +1,69 @@
+{
+  "Connections": [
+    {
+      "ConnectionId": "xxx",
+      "ComPort": {
+        "PortName": "COM2",
+        "BaudRate": 9600,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "CR",
+        "ReceiveTerminator": "None",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "START",
+        "STOP"
+      ]
+    },
+    {
+      "ConnectionId": "yyy",
+      "ComPort": {
+        "PortName": "COM4",
+        "BaudRate": 19200,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "CRLF",
+        "ReceiveTerminator": "CRLF",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "END"
+      ]
+    },
+    {
+      "ConnectionId": "zzz",
+      "ComPort": {
+        "PortName": "COM5",
+        "BaudRate": 115200,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "LF",
+        "ReceiveTerminator": "CR",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "NOW",
+        "SEND"
+      ]
+    }
+  ]
+}

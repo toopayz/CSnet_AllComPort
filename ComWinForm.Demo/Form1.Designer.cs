@@ -28,49 +28,13 @@ namespace ComWinForm.Demo
         /// </summary>
         private void InitializeComponent()
         {
-            connectionListView = new ComWinForm.Controls.ConnectionListView();
-            comPortSettingsView = new ComWinForm.Controls.ComPortSettingsView();
-            dataSendingView = new ComWinForm.Controls.DataSendingView();
-            dataReceivingView = new ComWinForm.Controls.DataReceivingView();
             SuspendLayout();
-            // 
-            // connectionListView
-            // 
-            connectionListView.Location = new Point(12, 3);
-            connectionListView.Name = "connectionListView";
-            connectionListView.Size = new Size(324, 592);
-            connectionListView.TabIndex = 0;
-            // 
-            // comPortSettingsView
-            // 
-            comPortSettingsView.Location = new Point(352, 12);
-            comPortSettingsView.Name = "comPortSettingsView";
-            comPortSettingsView.Size = new Size(620, 190);
-            comPortSettingsView.TabIndex = 1;
-            // 
-            // dataSendingView
-            // 
-            dataSendingView.Location = new Point(352, 208);
-            dataSendingView.Name = "dataSendingView";
-            dataSendingView.Size = new Size(578, 111);
-            dataSendingView.TabIndex = 2;
-            // 
-            // dataReceivingView
-            // 
-            dataReceivingView.Location = new Point(352, 325);
-            dataReceivingView.Name = "dataReceivingView";
-            dataReceivingView.Size = new Size(573, 264);
-            dataReceivingView.TabIndex = 3;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(986, 611);
-            Controls.Add(dataReceivingView);
-            Controls.Add(dataSendingView);
-            Controls.Add(comPortSettingsView);
-            Controls.Add(connectionListView);
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Form1";
@@ -78,10 +42,5 @@ namespace ComWinForm.Demo
         }
 
         #endregion
-
-        private Controls.ConnectionListView connectionListView;
-        private Controls.ComPortSettingsView comPortSettingsView;
-        private Controls.DataSendingView dataSendingView;
-        private Controls.DataReceivingView dataReceivingView;
     }
 }

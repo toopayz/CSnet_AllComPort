@@ -9,7 +9,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CTII.ComWinForm" Version="1.0.2" />
+    <Content Include="Config\ComConfig.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CTII.ComWinForm" Version="1.0.3" />
   </ItemGroup>
 
 </Project>

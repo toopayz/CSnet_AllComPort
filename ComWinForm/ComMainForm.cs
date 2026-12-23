@@ -13,6 +13,7 @@ namespace ComWinForm;
 public partial class ComMainForm : Form
 {
     //  ----------------------------------------------------------------------------------------
+    private readonly string _configurationFile;
     private readonly IComConfigurationManager _configurationManager;
     private ConnectionViewModel? _selectedConnection;
     private ComConnectionController? _connectionController;
@@ -21,10 +22,13 @@ public partial class ComMainForm : Form
 
 
     //  ----------------------------------------------------------------------------------------
-    public ComMainForm(IComConfigurationManager configurationManager)
+    public ComMainForm(IComConfigurationManager configurationManager, string? configurationFile = null)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
         _configurationManager = configurationManager;
+        _configurationFile = string.IsNullOrWhiteSpace(configurationFile)
+            ? AppConfigurationPaths.ConfigurationFile
+            : Path.GetFullPath(configurationFile);
 
         InitializeComponent();
 
@@ -41,7 +45,7 @@ public partial class ComMainForm : Form
         try
         {
             // Load or create JSON configuration and initialize COM connections.
-            await _configurationManager.LoadAsync(AppConfigurationPaths.ConfigurationFile);
+            await _configurationManager.LoadAsync(_configurationFile);
 
             // Initialize connection controller.
             _connectionController = new ComConnectionController(_configurationManager);
