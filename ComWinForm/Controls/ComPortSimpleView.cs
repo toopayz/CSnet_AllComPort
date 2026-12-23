@@ -6,16 +6,19 @@ namespace ComWinForm.Controls;
 
 public partial class ComPortSimpleView : UserControl
 {
+    //  ------------------------------------------------------------------------------------------------
     private bool _isBinding;
+    private bool _canEditSettings = true;
+    private readonly System.Windows.Forms.Timer _portRefreshTimer;
 
-    public ComPortSettings? Settings
-    {
-        get; private set;
-    }
 
+    //  ------------------------------------------------------------------------------------------------
+    public ComPortSettings? Settings { get; private set; }
     public event EventHandler? ConnectRequested;
     public event EventHandler? DisconnectRequested;
 
+
+    //  ------------------------------------------------------------------------------------------------
     public ComPortSimpleView()
     {
         InitializeComponent();
@@ -32,48 +35,85 @@ public partial class ComPortSimpleView : UserControl
         btnDisconnect.Click += (_, _) =>
             DisconnectRequested?.Invoke(this, EventArgs.Empty);
 
-        cboComPort.SelectedIndexChanged += (_, _) =>
+        _portRefreshTimer = new System.Windows.Forms.Timer
         {
-            if (!_isBinding && Settings is not null &&
-                cboComPort.SelectedItem is string portName)
-            {
-                Settings.PortName = portName;
-            }
+            Interval = 2000
         };
 
-        cboBaudRate.SelectedIndexChanged += (_, _) =>
+        _portRefreshTimer.Tick += (_, _) => RefreshAvailablePorts();
+        _portRefreshTimer.Start();
+
+        Disposed += (_, _) => _portRefreshTimer.Dispose();
+    }
+
+    private void RefreshAvailablePorts()
+    {
+        if (Settings is null)
+            return;
+
+        string[] availablePorts = [.. SerialPort.GetPortNames().Order()];
+        _isBinding = true;
+
+        try
         {
-            if (!_isBinding && Settings is not null &&
-                cboBaudRate.SelectedItem is int baudRate)
+            string configuredPort = Settings.PortName;
+
+            cboComPort.Items.Clear();
+            cboComPort.Items.AddRange(availablePorts);
+
+            if (availablePorts.Contains(configuredPort))
             {
-                Settings.BaudRate = baudRate;
+                cboComPort.SelectedItem = configuredPort;
+                lblPortAvailability.Text = string.Empty;
             }
-        };
+            else
+            {
+                cboComPort.SelectedIndex = -1;
+                lblPortAvailability.Text =
+                    $"Configured port {configuredPort} is not currently detected. " +
+                    "Select an available port.";
+            }
+        }
+        finally
+        {
+            _isBinding = false;
+        }
+
+        UpdateConnectButtonState();
+    }
+
+
+    //  ------------------------------------------------------------------------------------------------
+    private void CboComPort_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (!_isBinding && Settings is not null &&
+            cboComPort.SelectedItem is string portName)
+        {
+            Settings.PortName = portName;
+            lblPortAvailability.Text = string.Empty;
+            UpdateConnectButtonState();
+        }
+
+    }
+
+    private void CboBaudRate_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (!_isBinding && Settings is not null &&
+            cboBaudRate.SelectedItem is int baudRate)
+        {
+            Settings.BaudRate = baudRate;
+        }
     }
 
     public void BindSettings(ComPortSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-
+        Settings = settings;
+        RefreshAvailablePorts();
         _isBinding = true;
 
         try
         {
-            Settings = settings;
-            cboComPort.Items.Clear();
-
-            string[] availablePorts = SerialPort.GetPortNames();
-
-            foreach (string port in availablePorts.Order())
-            {
-                cboComPort.Items.Add(port);
-            }
-
-            // Keep the configured port visible even if it is unavailable.
-            if (!cboComPort.Items.Contains(settings.PortName))
-                cboComPort.Items.Add(settings.PortName);
-
-            cboComPort.SelectedItem = settings.PortName;
             cboBaudRate.SelectedItem = settings.BaudRate;
         }
         finally
@@ -86,14 +126,23 @@ public partial class ComPortSimpleView : UserControl
     {
         lblConnectionStatus.Text = $"Status : {state}";
 
-        bool canEditSettings = state is ComConnectionState.Closed
-                                     or ComConnectionState.Faulted;
+        _canEditSettings = state is ComConnectionState.Closed
+                                or ComConnectionState.Faulted;
 
-        btnConnect.Enabled = canEditSettings;
         btnDisconnect.Enabled = state == ComConnectionState.Open;
-        cboComPort.Enabled = canEditSettings;
-        cboBaudRate.Enabled = canEditSettings;
+
+        cboComPort.Enabled = _canEditSettings;
+        cboBaudRate.Enabled = _canEditSettings;
+
+        UpdateConnectButtonState();
     }
+
+    private void UpdateConnectButtonState()
+    {
+        btnConnect.Enabled = _canEditSettings && cboComPort.SelectedIndex >= 0;
+    }
+
+    //  ------------------------------------------------------------------------------------------------
 }
 
 

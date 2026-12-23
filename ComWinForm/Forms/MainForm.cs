@@ -194,6 +194,9 @@ public partial class MainForm : Form
 
         try
         {
+            // Apply the latest settings and replace the connection if necessary.
+            await ConnectionController.UpdateConnectionAsync(selected.ConnectionId);
+            // Open the updated connection.
             await ConnectionController.OpenConnectionAsync(selected.ConnectionId);
         }
         catch (Exception ex)

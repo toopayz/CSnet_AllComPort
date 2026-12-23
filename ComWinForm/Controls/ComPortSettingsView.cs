@@ -8,7 +8,7 @@ public partial class ComPortSettingsView : UserControl
     //  ----------------------------------------------------------------------------------------
     private readonly ComPortSimpleView _simpleView;
     private readonly ComPortDetailedView _detailedView;
-    private const int SimpleViewHeight = 180;
+    private const int SimpleViewHeight = 190;
     private const int DetailedViewHeight = 350;
 
 

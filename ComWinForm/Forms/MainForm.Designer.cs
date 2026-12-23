@@ -77,16 +77,16 @@ namespace ComWinForm
             // dataReceivingView
             // 
             dataReceivingView.Dock = DockStyle.Fill;
-            dataReceivingView.Location = new Point(0, 288);
+            dataReceivingView.Location = new Point(0, 298);
             dataReceivingView.Margin = new Padding(0);
             dataReceivingView.Name = "dataReceivingView";
-            dataReceivingView.Size = new Size(458, 171);
+            dataReceivingView.Size = new Size(458, 161);
             dataReceivingView.TabIndex = 2;
             // 
             // dataSendingView
             // 
             dataSendingView.Dock = DockStyle.Top;
-            dataSendingView.Location = new Point(0, 180);
+            dataSendingView.Location = new Point(0, 190);
             dataSendingView.Margin = new Padding(0);
             dataSendingView.Name = "dataSendingView";
             dataSendingView.Size = new Size(458, 108);
@@ -98,7 +98,7 @@ namespace ComWinForm
             comPortSettingsView.Location = new Point(0, 0);
             comPortSettingsView.Margin = new Padding(0);
             comPortSettingsView.Name = "comPortSettingsView";
-            comPortSettingsView.Size = new Size(458, 180);
+            comPortSettingsView.Size = new Size(458, 190);
             comPortSettingsView.TabIndex = 0;
             comPortSettingsView.ConnectRequested += ComPortSettingsView_ConnectRequested;
             comPortSettingsView.DisconnectRequested += ComPortSettingsView_DisconnectRequested;
