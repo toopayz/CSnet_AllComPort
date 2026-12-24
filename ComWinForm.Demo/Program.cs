@@ -1,18 +1,13 @@
-using ComCore.Services;
+using ComWinForm.Demo;
 
 namespace ComWinForm.Demo;
 
 internal static class Program
 {
     [STAThread]
-    static async Task Main()
+    static void Main()
     {
         ApplicationConfiguration.Initialize();
-
-        await using ComConnectionManager connectionManager = new();
-
-        ComConfigurationManager configurationManager = new(connectionManager);
-
-        Application.Run(new ComMainForm(configurationManager));
+        Application.Run(new MainForm());
     }
 }

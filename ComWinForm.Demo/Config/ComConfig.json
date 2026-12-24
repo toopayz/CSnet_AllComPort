@@ -1,7 +1,7 @@
 {
   "Connections": [
     {
-      "ConnectionId": "xxx",
+      "ConnectionId": "aaa",
       "ComPort": {
         "PortName": "COM2",
         "BaudRate": 9600,
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "ConnectionId": "yyy",
+      "ConnectionId": "bbb",
       "ComPort": {
         "PortName": "COM4",
         "BaudRate": 19200,
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "ConnectionId": "zzz",
+      "ConnectionId": "ccc",
       "ComPort": {
         "PortName": "COM5",
         "BaudRate": 115200,

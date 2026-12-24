@@ -16,6 +16,7 @@ public sealed class ComPortService : IComPortService
     private readonly object _stateNotificationLock = new();
     private readonly object _receiveProcessingLock = new();
     private readonly object _receiveBufferLock = new();
+    private long _receiveIdleGeneration;
     private readonly ComPortSettings _settings;
     private readonly SerialPort _serialPort;
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
@@ -147,6 +148,11 @@ public sealed class ComPortService : IComPortService
 
                 RaiseDataReceived(receivedData);
 
+                if (_settings.ReceiveTerminator == ComTerminator.None)
+                {
+                    ScheduleReceiveIdleTimeout();
+                }
+
                 foreach (byte[] message in messages)
                 {
                     RaiseMessageReceived(message);
@@ -247,7 +253,20 @@ public sealed class ComPortService : IComPortService
         overflowDetected = false;
 
         if (terminator.Length == 0)
+        {
+            lock (_receiveBufferLock)
+            {
+                _receiveBuffer.AddRange(receivedData);
+
+                if (_receiveBuffer.Count > _settings.MaxReceiveMessageSize)
+                {
+                    _receiveBuffer.Clear();
+                    overflowDetected = true;
+                }
+            }
+
             return messages;
+        }
 
         lock (_receiveBufferLock)
         {
@@ -305,6 +324,70 @@ public sealed class ComPortService : IComPortService
         return messages;
     }
 
+    private void RaiseBufferedMessage()
+    {
+        byte[]? message = null;
+
+        lock (_receiveBufferLock)
+        {
+            if (_receiveBuffer.Count == 0)
+                return;
+
+            message = [.. _receiveBuffer];
+            _receiveBuffer.Clear();
+        }
+
+        RaiseMessageReceived(message);
+    }
+
+    private void ScheduleReceiveIdleTimeout()
+    {
+        long generation = Interlocked.Increment(ref _receiveIdleGeneration);
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(_settings.ReceiveIdleTimeout);
+
+                lock (_receiveProcessingLock)
+                {
+                    if (generation != Interlocked.Read(ref _receiveIdleGeneration))
+                    {
+                        return;
+                    }
+
+                    _lifecycleLock.Wait();
+
+                    try
+                    {
+                        if (_disposed || !_serialPort.IsOpen)
+                            return;
+
+                        if (generation != Interlocked.Read(ref _receiveIdleGeneration))
+                        {
+                            return;
+                        }
+
+                        RaiseBufferedMessage();
+                    }
+                    finally
+                    {
+                        _lifecycleLock.Release();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                RaiseError(ex);
+            }
+        });
+    }
+
+    private void CancelReceiveIdleTimeout()
+    {
+        Interlocked.Increment(ref _receiveIdleGeneration);
+    }
 
     //  ----------------------------------------------------------------------------------------
     private void StartPortMonitor()
@@ -416,6 +499,8 @@ public sealed class ComPortService : IComPortService
                 // The device may already have been physically disconnected.
             }
 
+            CancelReceiveIdleTimeout();
+
             lock (_receiveBufferLock)
             {
                 _receiveBuffer.Clear();
@@ -452,6 +537,7 @@ public sealed class ComPortService : IComPortService
             Handshake = settings.Handshake,
             ReadTimeout = settings.ReadTimeout,
             WriteTimeout = settings.WriteTimeout,
+            ReceiveIdleTimeout = settings.ReceiveIdleTimeout,
             MaxReceiveMessageSize = settings.MaxReceiveMessageSize,
             Terminator = settings.Terminator,
             ReceiveTerminator = settings.ReceiveTerminator,
@@ -555,6 +641,8 @@ public sealed class ComPortService : IComPortService
                     operationError = ex;
                 }
             }
+
+            CancelReceiveIdleTimeout();
 
             lock (_receiveBufferLock)
             {
@@ -679,6 +767,8 @@ public sealed class ComPortService : IComPortService
             {
                 operationError ??= ex;
             }
+
+            CancelReceiveIdleTimeout();
 
             lock (_receiveBufferLock)
             {

@@ -22,6 +22,10 @@ public partial class ComMainForm : Form
 
 
     //  ----------------------------------------------------------------------------------------
+    public event EventHandler<ComConnectionDataReceivedEventArgs>? ConnectionDataReceived;
+
+
+    //  ----------------------------------------------------------------------------------------
     public ComMainForm(IComConfigurationManager configurationManager, string? configurationFile = null)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
@@ -306,6 +310,13 @@ public partial class ComMainForm : Form
         // Store raw received bytes for this connection.
         viewModel.AddReceivedData(e.Data);
 
+        ConnectionDataReceived?.Invoke(
+            this,
+            new ComConnectionDataReceivedEventArgs(
+                connection.ConnectionId,
+                e.Data,
+                e.Timestamp));
+
         // Update the visible display only when this connection is selected.
         if (_selectedConnection?.ConnectionId == connection.ConnectionId)
         {
@@ -363,7 +374,8 @@ public partial class ComMainForm : Form
                     throw new InvalidOperationException("Unsupported communication mode.");
             }
 
-            //dataSendingView.ClearInput();
+            if (dataSendingView.IsClearAfterSend)
+                dataSendingView.ClearInput();
         }
         catch (Exception ex)
         {

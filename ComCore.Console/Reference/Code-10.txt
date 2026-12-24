@@ -1,0 +1,154 @@
+using System.Text;
+using ComCore.Enums;
+using ComCore.Models;
+using ComCore.Services;
+
+
+//  ------------------------------------------------------------------------------------------------
+Console.OutputEncoding = Encoding.UTF8;
+
+Console.WriteLine("====================================");
+Console.WriteLine("       ComCore Receive Tester");
+Console.WriteLine("====================================");
+Console.WriteLine();
+
+Console.Write("COM Port (e.g. COM3): ");
+string? portName = Console.ReadLine()?.Trim();
+
+if (string.IsNullOrWhiteSpace(portName))
+{
+    Console.WriteLine("Invalid COM port.");
+    return;
+}
+
+Console.WriteLine();
+Console.WriteLine("Select Receive Terminator:");
+Console.WriteLine("1. None");
+Console.WriteLine("2. CR");
+Console.WriteLine("3. LF");
+Console.WriteLine("4. CRLF");
+Console.Write("Selection: ");
+
+ComTerminator terminator = Console.ReadLine()?.Trim() switch
+{
+    "1" => ComTerminator.None,
+    "2" => ComTerminator.CR,
+    "3" => ComTerminator.LF,
+    "4" => ComTerminator.CRLF,
+    _ => ComTerminator.CRLF
+};
+
+Console.WriteLine();
+Console.Write("Receive Idle Timeout (ms) [300]: ");
+
+string? timeoutInput = Console.ReadLine()?.Trim();
+int idleTimeout = 300;
+
+if (!string.IsNullOrWhiteSpace(timeoutInput) &&
+    (!int.TryParse(timeoutInput, out idleTimeout) ||
+     idleTimeout <= 0))
+{
+    Console.WriteLine("Invalid timeout.");
+    return;
+}
+
+ComPortSettings settings = new()
+{
+    PortName = portName,
+    BaudRate = 9600,
+    DataBits = 8,
+    Parity = System.IO.Ports.Parity.None,
+    StopBits = System.IO.Ports.StopBits.One,
+    Handshake = System.IO.Ports.Handshake.None,
+    Terminator = terminator,
+    ReceiveTerminator = terminator,
+    ReceiveIdleTimeout = idleTimeout,
+    MaxReceiveMessageSize = 65536,
+    CommunicationMode = CommunicationMode.Text,
+    EncodingName = "UTF-8"
+};
+
+await using ComPortService connection = new("ConsoleTest", settings);
+
+connection.DataReceived += Connection_DataReceived;
+connection.MessageReceived += Connection_MessageReceived;
+connection.ErrorOccurred += Connection_ErrorOccurred;
+
+try
+{
+    Console.WriteLine();
+    Console.WriteLine("Opening COM port...");
+
+    await connection.OpenAsync();
+
+    Console.WriteLine();
+    Console.WriteLine("====================================");
+    Console.WriteLine("       CONNECTION OPEN");
+    Console.WriteLine("====================================");
+    Console.WriteLine($"Port       : {portName}");
+    Console.WriteLine($"Terminator : {terminator}");
+    Console.WriteLine($"Idle Time  : {idleTimeout} ms");
+    Console.WriteLine();
+    Console.WriteLine("Waiting for incoming data...");
+    Console.WriteLine("Type text and press ENTER to send.");
+    Console.WriteLine("Type EXIT to close.");
+    Console.WriteLine("------------------------------------");
+
+    while (true)
+    {
+        string? input = Console.ReadLine();
+
+        if (string.IsNullOrWhiteSpace(input))
+            continue;
+
+        if (input.Equals("EXIT", StringComparison.OrdinalIgnoreCase))
+            break;
+
+        await connection.SendTextAsync(input);
+    }
+
+    Console.ReadLine();
+}
+catch (Exception ex)
+{
+    Console.WriteLine();
+    Console.WriteLine($"ERROR: {ex.Message}");
+}
+
+Console.WriteLine();
+Console.WriteLine("Closing COM connection...");
+
+
+//  ------------------------------------------------------------------------------------------------
+void Connection_DataReceived(object? sender, ComDataReceivedEventArgs e)
+{
+    string text = Encoding.UTF8.GetString(e.Data);
+    lock (Console.Out)
+    {
+        Console.WriteLine($"[RAW      {DateTime.Now:HH:mm:ss.fff}] {Format(text)}");
+    }
+}
+
+void Connection_MessageReceived(object? sender, ComMessageReceivedEventArgs e)
+{
+    string text = Encoding.UTF8.GetString(e.Data);
+    lock (Console.Out)
+    {
+        Console.WriteLine($"[MESSAGE  {e.Timestamp:HH:mm:ss.fff}] {Format(text)}");
+    }
+}
+
+void Connection_ErrorOccurred(object? sender, ComErrorEventArgs e)
+{
+    lock (Console.Out)
+    {
+        Console.WriteLine($"[ERROR    {DateTime.Now:HH:mm:ss.fff}] {e.Exception.Message}");
+    }
+}
+
+string Format(string text)
+{
+    return text
+        .Replace("\r", "<CR>")
+        .Replace("\n", "<LF>");
+}
