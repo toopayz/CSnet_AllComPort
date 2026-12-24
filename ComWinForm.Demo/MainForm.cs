@@ -1,18 +1,18 @@
 
 using ComCore.Services;
-using ComWinForm;
 using ComWinForm.Demo.Constant;
+using ComWinForm.Models;
 
 namespace ComWinForm.Demo;
 
 public partial class MainForm : Form
 {
     //  ------------------------------------------------------------------------------------------------
+    private bool _isShuttingDown;
+    private ComMainForm? _comMainForm;
     private readonly ComConnectionManager _connectionManager;
     private readonly ComConfigurationManager _configurationManager;
-    private ComMainForm? _comMainForm;
-    private bool _isShuttingDown;
-
+    private readonly Dictionary<string, RichTextBox> _connectionDisplays;
 
     //  ------------------------------------------------------------------------------------------------
     public MainForm()
@@ -23,6 +23,13 @@ public partial class MainForm : Form
         _configurationManager = new ComConfigurationManager(_connectionManager);
 
         FormClosing += MainForm_FormClosing;
+
+        _connectionDisplays = new Dictionary<string, RichTextBox>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ConstValue.ComPortId_AAA] = rtbComAAA,
+            [ConstValue.ComPortId_BBB] = rtbComBBB,
+            [ConstValue.ComPortId_CCC] = rtbComCCC
+        };
     }
 
 
@@ -70,7 +77,7 @@ public partial class MainForm : Form
         }
     }
 
-    private void btnOpenComWinForm_Click(object? sender, EventArgs e)
+    private void BtnOpenComWinForm_Click(object? sender, EventArgs e)
     {
         try
         {
@@ -86,7 +93,7 @@ public partial class MainForm : Form
                     configurationFile);
 
                 _comMainForm.FormClosing += ComMainForm_FormClosing;
-               // _comMainForm.ConnectionDataReceived += ComMainForm_ConnectionDataReceived;
+                _comMainForm.ConnectionDataReceived += ComMainForm_ConnectionDataReceived;
             }
 
             _comMainForm.Show();
@@ -102,22 +109,22 @@ public partial class MainForm : Form
         }
     }
 
-    /*
     private void ComMainForm_ConnectionDataReceived(object? sender, ComConnectionDataReceivedEventArgs e)
     {
-        if (InvokeRequired)
+        if (!_connectionDisplays.TryGetValue(e.ConnectionId, out RichTextBox? richTextBox))
         {
-            BeginInvoke(() =>
-                ComMainForm_ConnectionDataReceived(sender, e));
             return;
         }
 
-        richTextBox1.AppendText(
-            $"[{e.Timestamp:HH:mm:ss.fff}] " +
-            $"[{e.ConnectionId}] " +
-            $"{System.Text.Encoding.UTF8.GetString(e.Data)}" +
-            Environment.NewLine);
-    }//*/
+        if (richTextBox.InvokeRequired)
+        {
+            richTextBox.BeginInvoke(() => ComMainForm_ConnectionDataReceived(sender, e));
+            return;
+        }
+
+        string receivedText = System.Text.Encoding.UTF8.GetString(e.Data);
+        richTextBox.AppendText($"[{e.Timestamp:HH:mm:ss.fff}] {receivedText}{Environment.NewLine}");
+    }
 
     //  ------------------------------------------------------------------------------------------------
 }

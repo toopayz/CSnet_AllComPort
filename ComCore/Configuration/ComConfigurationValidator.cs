@@ -1,4 +1,4 @@
-﻿using System.IO.Ports;
+using System.IO.Ports;
 using System.Text;
 using ComCore.Models;
 
@@ -99,6 +99,9 @@ public static class ComConfigurationValidator
 
         if (settings.WriteTimeout == 0 || settings.WriteTimeout < -1)
             errors.Add("Invalid WriteTimeout.");
+
+        if (settings.ReceiveIdleTimeout <= 0)
+            errors.Add("ReceiveIdleTimeout must be greater than zero.");
 
         if (settings.MaxReceiveMessageSize <= 0)
             errors.Add("MaxReceiveMessageSize must be greater than zero.");

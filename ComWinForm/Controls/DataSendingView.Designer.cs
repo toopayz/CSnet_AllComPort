@@ -29,6 +29,7 @@ namespace ComWinForm.Controls
         private void InitializeComponent()
         {
             grpDataSending = new GroupBox();
+            chkClearSend = new CheckBox();
             cboCommunicationMode = new ComboBox();
             lblCommunicationMode = new Label();
             lblSendData = new Label();
@@ -36,7 +37,6 @@ namespace ComWinForm.Controls
             txtSendData = new TextBox();
             cboCommands = new ComboBox();
             lblCommand = new Label();
-            chkClearSend = new CheckBox();
             grpDataSending.SuspendLayout();
             SuspendLayout();
             // 
@@ -57,6 +57,21 @@ namespace ComWinForm.Controls
             grpDataSending.TabIndex = 17;
             grpDataSending.TabStop = false;
             grpDataSending.Text = " Data Sending ";
+            // 
+            // chkClearSend
+            // 
+            chkClearSend.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            chkClearSend.AutoSize = true;
+            chkClearSend.CheckAlign = ContentAlignment.MiddleRight;
+            chkClearSend.Checked = true;
+            chkClearSend.CheckState = CheckState.Checked;
+            chkClearSend.Cursor = Cursors.Hand;
+            chkClearSend.Location = new Point(463, 30);
+            chkClearSend.Name = "chkClearSend";
+            chkClearSend.Size = new Size(109, 19);
+            chkClearSend.TabIndex = 23;
+            chkClearSend.Text = "Clear after Send";
+            chkClearSend.UseVisualStyleBackColor = true;
             // 
             // cboCommunicationMode
             // 
@@ -123,19 +138,6 @@ namespace ComWinForm.Controls
             lblCommand.Size = new Size(73, 15);
             lblCommand.TabIndex = 16;
             lblCommand.Text = "Command  :";
-            // 
-            // chkClearSend
-            // 
-            chkClearSend.AutoSize = true;
-            chkClearSend.Checked = true;
-            chkClearSend.CheckState = CheckState.Checked;
-            chkClearSend.Cursor = Cursors.Hand;
-            chkClearSend.Location = new Point(425, 29);
-            chkClearSend.Name = "chkClearSend";
-            chkClearSend.Size = new Size(109, 19);
-            chkClearSend.TabIndex = 23;
-            chkClearSend.Text = "Clear after Send";
-            chkClearSend.UseVisualStyleBackColor = true;
             // 
             // DataSendingView
             // 

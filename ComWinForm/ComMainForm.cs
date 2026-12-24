@@ -324,8 +324,6 @@ public partial class ComMainForm : Form
         }
     }
 
-
-
     private async void DataSendingView_SendRequested(object? sender, EventArgs e)
     {
         if (_selectedConnection is null)
