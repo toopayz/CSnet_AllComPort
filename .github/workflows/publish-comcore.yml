@@ -1,4 +1,4 @@
-name: Publish to GitHub NuGet Packages
+name: Publish TooPayZ.ComCore to NuGet.org
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  id-token: write
 
 jobs:
   publish:
@@ -34,41 +34,10 @@ jobs:
         echo "PACKAGE_VERSION=$PACKAGE_VERSION" >> "$GITHUB_ENV"
         echo "Publishing version: $PACKAGE_VERSION"
 
-    - name: Configure NuGet credentials
-      env:
-        GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
-        GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER }}
-        PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
-        PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
-      run: |
-        if [ -z "$GH_PACKAGES_TOKEN" ] || [ -z "$GH_PACKAGES_USER" ]; then
-          echo "::error::Organization GitHub NuGet credentials are missing."
-          exit 1
-        fi
-
-        if [ -z "$PERSONAL_GH_PACKAGES_TOKEN" ] || [ -z "$PERSONAL_GH_PACKAGES_USER" ]; then
-          echo "::error::Personal GitHub NuGet credentials are missing."
-          exit 1
-        fi
-
-        # Configure organization GitHub Packages for restoring dependencies.
-        dotnet nuget update source github \
-          --username "$GH_PACKAGES_USER" \
-          --password "$GH_PACKAGES_TOKEN" \
-          --store-password-in-clear-text \
-          --configfile NuGet.config
-
-        echo "All GitHub NuGet credentials validated successfully."
-
-    - name: Remove local NuGet source
-      run: |
-        dotnet nuget remove source local \
-          --configfile NuGet.config
-
     - name: Restore dependencies
       run: |
         dotnet restore ComCore/ComCore.csproj \
-          --configfile NuGet.config
+          --source https://api.nuget.org/v3/index.json
 
     - name: Build
       run: |
@@ -79,7 +48,7 @@ jobs:
     - name: Clean artifacts
       run: rm -rf ./artifacts && mkdir -p ./artifacts
 
-    - name: Package CTII
+    - name: Package TooPayZ.ComCore
       run: |
         dotnet pack ComCore/ComCore.csproj \
           --configuration Release \
@@ -88,78 +57,47 @@ jobs:
           -p:Version="${PACKAGE_VERSION}" \
           -o ./artifacts
 
-    - name: Package TooPayZ
+    - name: Verify package
       run: |
-        dotnet pack ComCore/ComCore.csproj \
-          --configuration Release \
-          --no-build \
-          --no-restore \
-          -p:Version="${PACKAGE_VERSION}" \
-          -p:PackageId=TooPayZ.ComCore \
-          -o ./artifacts
-
-    - name: Verify generated packages
-      run: |
-        ls -lh ./artifacts
-
-        test -f "./artifacts/CTII.ComCore.${PACKAGE_VERSION}.nupkg"
-        test -f "./artifacts/TooPayZ.ComCore.${PACKAGE_VERSION}.nupkg"
-
-    - name: Verify packages
-      run: |
-        PACKAGE="./artifacts/CTII.ComCore.${PACKAGE_VERSION}.nupkg"
+        PACKAGE="./artifacts/TooPayZ.ComCore.${PACKAGE_VERSION}.nupkg"
 
         if [ ! -f "$PACKAGE" ]; then
-          echo "Package not found: $PACKAGE"
+          echo "::error::Package not found: $PACKAGE"
           exit 1
         fi
-
-        echo "Checking package contents..."
 
         unzip -l "$PACKAGE"
 
         unzip -l "$PACKAGE" | grep -q "ComCore.dll" || {
-          echo "ComCore.dll missing!"
+          echo "::error::ComCore.dll missing!"
           exit 1
         }
 
-        echo "ComCore.dll verified."
-
         unzip -p "$PACKAGE" "*.nuspec" > ./artifacts/package.nuspec
 
-        # Verify CTII.JsonCore dependency exists.
-        grep -q 'id="CTII.JsonCore"' ./artifacts/package.nuspec || {
-          echo "CTII.JsonCore dependency missing!"
+        grep -q 'id="TooPayZ.JsonCore"' ./artifacts/package.nuspec || {
+          echo "::error::TooPayZ.JsonCore dependency missing!"
           exit 1
         }
 
         grep -q 'id="System.IO.Ports"' ./artifacts/package.nuspec || {
-          echo "System.IO.Ports dependency missing!"
+          echo "::error::System.IO.Ports dependency missing!"
           exit 1
         }
 
         echo "Package contents and dependencies verified."
 
-    - name: Publish CTII
-      env:
-        GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
-      run: |
-        PACKAGE="./artifacts/CTII.ComCore.${PACKAGE_VERSION}.nupkg"
+    - name: NuGet login (Trusted Publishing)
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: ${{ secrets.NUGET_USER }}
 
-        dotnet nuget push "$PACKAGE" \
-          --source "https://nuget.pkg.github.com/CTII-Bdg/index.json" \
-          --api-key "$GH_PACKAGES_TOKEN" \
-          --skip-duplicate
-
-    - name: Publish TooPayZ
-      env:
-        PERSONAL_GH_PACKAGES_TOKEN: ${{ secrets.PERSONAL_GH_PACKAGES_TOKEN }}
-        PERSONAL_GH_PACKAGES_USER: ${{ secrets.PERSONAL_GH_PACKAGES_USER }}
+    - name: Publish TooPayZ.ComCore
       run: |
         PACKAGE="./artifacts/TooPayZ.ComCore.${PACKAGE_VERSION}.nupkg"
-        PERSONAL_OWNER=$(echo "$PERSONAL_GH_PACKAGES_USER" | tr '[:upper:]' '[:lower:]')
 
         dotnet nuget push "$PACKAGE" \
-          --source "https://nuget.pkg.github.com/${PERSONAL_OWNER}/index.json" \
-          --api-key "$PERSONAL_GH_PACKAGES_TOKEN" \
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+          --source https://api.nuget.org/v3/index.json \
           --skip-duplicate
