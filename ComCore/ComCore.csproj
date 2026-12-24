@@ -13,10 +13,24 @@
 		<PackageTags>Serial;SerialPort;RS232;RS485;RS422;Modbus;ModbusRTU;ModbusASCII;ModbusTCP;UART;COM;Communication;IndustrialCommunication;Hardware;DeviceCommunication</PackageTags>
 		<Description>A reusable .NET library for serial port communication, connection management, and configurable message handling.</Description>
 
+		<!-- NuGet Documentation and License -->
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+
 		<!-- Repository -->
 		<RepositoryUrl>https://github.com/TooPayZ/CSnet_AllComPort</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="..\README.md"
+			  Pack="true"
+			  PackagePath="\" />
+
+		<None Include="..\LICENSE"
+			  Pack="true"
+			  PackagePath="\" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="System.IO.Ports" Version="11.0.0" />

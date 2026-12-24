@@ -15,6 +15,10 @@
 		<PackageTags>Serial;SerialPort;RS232;RS485;RS422;Modbus;ModbusRTU;ModbusASCII;ModbusTCP;UART;COM;Communication;IndustrialCommunication;Hardware;DeviceCommunication</PackageTags>
 		<Description>Windows Forms interface for ComCore serial communication library.</Description>
 
+		<!-- NuGet Documentation and License -->
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+
 		<!-- Repository -->
 		<RepositoryUrl>https://github.com/TooPayZ/CSnet_AllComPort</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
@@ -24,6 +28,16 @@
 			$(TargetsForTfmSpecificBuildOutput);IncludeComCore
 		</TargetsForTfmSpecificBuildOutput>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="..\README.md"
+			  Pack="true"
+			  PackagePath="\" />
+
+		<None Include="..\LICENSE"
+			  Pack="true"
+			  PackagePath="\" />
+	</ItemGroup>
 
 	<ItemGroup>
 	  <None Remove="Configurations\ComConfig.json" />
