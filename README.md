@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/images/banner.webp" alt="CSnet_AllComPort Banner" width="100%">
+  <img src="docs/Images/banner.webp" alt="CSnet_AllComPort Banner" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/images/logo.png" alt="CSnet_AllComPort Logo" width="160">
+  <img src="docs/Images/logo.png" alt="CSnet_AllComPort Logo" width="160">
 </p>
 
 # TooPayZ AllComPort
