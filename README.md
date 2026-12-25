@@ -2,10 +2,6 @@
   <img src="docs/Images/banner.webp" alt="CSnet_AllComPort Banner" width="100%">
 </p>
 
-<p align="center">
-  <img src="docs/Images/logo.png" alt="CSnet_AllComPort Logo" width="160">
-</p>
-
 # TooPayZ AllComPort
 
 A reusable .NET library for serial port communication, connection management, and configurable message handling.
@@ -51,11 +47,11 @@ The repository also includes **TooPayZ ComWinForm**, a Windows Forms interface b
 
 ### ComCore Console Demo
 
-![ComCore Console Demo](docs/images/console.png)
+![ComCore Console Demo](docs/Images/console.png)
 
 ### ComWinForm Demo
 
-![ComWinForm Demo](docs/images/winform.png)
+![ComWinForm Demo](docs/Images/winform.png)
 
 ## Requirements
 
