@@ -1,4 +1,10 @@
-# TooPayZ ComCore
+<p align="center">
+  <img src="docs/images/banner.webp" alt="CSnet_AllComPort Banner" width="100%">
+</p>
+<p align="center">
+  <img src="docs/images/logo.png" alt="CSnet_AllComPort Logo" width="160">
+</p>
+# TooPayZ AllComPort
 
 A reusable .NET library for serial port communication, connection management, and configurable message handling.
 
@@ -38,6 +44,16 @@ The repository also includes **TooPayZ ComWinForm**, a Windows Forms interface b
 - Data sending and receiving interfaces.
 - Integration with ComCore connection management.
 - Persistent configuration support.
+
+## Features
+
+### ComCore Console Demo
+
+![ComCore Console Demo](docs/images/comcore-console.png)
+
+### ComWinForm Demo
+
+![ComWinForm Demo](docs/images/comwinform.png)
 
 ## Requirements
 
@@ -191,20 +207,46 @@ ComPortSettings settings = new()
 };
 ```
 
-## Terminator Configuration
+### Receive Terminator Configuration
 
-ComCore supports four terminator options:
+`ReceiveTerminator` determines how incoming serial data is divided into complete messages.
 
-| Terminator | Description |
+Supported values:
+
+| ReceiveTerminator | Description |
 |---|---|
-| NONE | No terminator |
-| CR | Carriage Return |
-| LF | Line Feed |
-| CRLF | Carriage Return + Line Feed |
+| `None` | Uses the receive idle timeout to determine message boundaries. |
+| `CR` | Uses Carriage Return (`\r`, `0x0D`) as the message terminator. |
+| `LF` | Uses Line Feed (`\n`, `0x0A`) as the message terminator. |
+| `CRLF` | Uses Carriage Return followed by Line Feed (`\r\n`, `0x0D 0x0A`) as the message terminator. |
 
-Transmit and receive terminators can be configured independently.
+**Important notes:**
 
-For example, a device may require CR for transmitted commands but return messages terminated by CRLF.
+- The configured terminator is matched against incoming bytes.
+- `CR` and `LF` can also match the corresponding characters within a `CRLF` sequence.
+- When using `CR` with incoming `CRLF`, the remaining `LF` byte is retained in the receive buffer and may appear at the beginning of the next message.
+- When using `LF` with incoming `CRLF`, the preceding `CR` byte remains part of the extracted message.
+- A terminator can be received across multiple serial data events; the receive buffer retains incomplete data until the complete terminator is received.
+- When using `None`, message boundaries are determined by `ReceiveIdleTimeout`.
+
+**Recommendation:** Configure `ReceiveTerminator` to match the line-ending convention used by the connected device whenever possible.
+
+#### Receive Terminator Compatibility
+
+The following table shows the results of testing different combinations of transmit (`Terminator`) and receive (`ReceiveTerminator`) settings.
+
+| Send / Recv | NONE | CR | LF | CRLF |
+|:---|:---:|:---:|:---:|:---:|
+| **CR** | 🟢 YES | 🟢 YES | 🔴 NO | 🔴 NO |
+| **LF** | 🟢 YES | 🔴 NO | 🟢 YES | 🔴 NO |
+| **CRLF** | 🟢 YES | 🟢 YES | 🟢 YES | 🟢 YES |
+| **NONE** | 🟢 YES | 🔴 NO | 🔴 NO | 🔴 NO |
+
+**Notes:**
+- `YES` means a complete message was successfully received.
+- `NO` means the configured receive terminator was not detected, so no complete message event was raised.
+- `NONE` uses the receive idle-timeout mechanism instead of a terminator.
+- Results are based on testing with the current ComCore implementation.
 
 ## Connection Management
 

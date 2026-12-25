@@ -1,9 +1,9 @@
 {
   "Connections": [
     {
-      "ConnectionId": "aaa",
+      "ConnectionId": "Device-01",
       "ComPort": {
-        "PortName": "COM2",
+        "PortName": "COM3",
         "BaudRate": 9600,
         "DataBits": 8,
         "Parity": "None",
@@ -23,9 +23,9 @@
       ]
     },
     {
-      "ConnectionId": "bbb",
+      "ConnectionId": "Arduino_NANO",
       "ComPort": {
-        "PortName": "COM4",
+        "PortName": "COM10",
         "BaudRate": 19200,
         "DataBits": 8,
         "Parity": "None",
@@ -44,9 +44,31 @@
       ]
     },
     {
-      "ConnectionId": "ccc",
+      "ConnectionId": "Arduino_UNO",
       "ComPort": {
-        "PortName": "COM5",
+        "PortName": "COM11",
+        "BaudRate": 115200,
+        "DataBits": 8,
+        "Parity": "None",
+        "StopBits": "One",
+        "Handshake": "None",
+        "ReadTimeout": 1000,
+        "WriteTimeout": 1000,
+        "MaxReceiveMessageSize": 65536,
+        "Terminator": "CR",
+        "ReceiveTerminator": "CR",
+        "CommunicationMode": "Text",
+        "EncodingName": "UTF-8"
+      },
+      "Commands": [
+        "NOW",
+        "SEND"
+      ]
+    },
+    {
+      "ConnectionId": "ESP32-S3",
+      "ComPort": {
+        "PortName": "COM2",
         "BaudRate": 115200,
         "DataBits": 8,
         "Parity": "None",
