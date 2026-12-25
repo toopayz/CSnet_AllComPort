@@ -23,6 +23,7 @@ public partial class ComMainForm : Form
 
     //  ----------------------------------------------------------------------------------------
     public event EventHandler<ComConnectionDataReceivedEventArgs>? ConnectionDataReceived;
+    public event EventHandler<ComConnectionMessageReceivedEventArgs>? ConnectionMessageReceived;
 
 
     //  ----------------------------------------------------------------------------------------
@@ -41,7 +42,7 @@ public partial class ComMainForm : Form
         dataReceivingView.ReceiveModeChanged += DataReceivingView_ReceiveModeChanged;
     }
     
-    private async void MainForm_Load(object? sender, EventArgs e)
+    private async void ComMainForm_Load(object? sender, EventArgs e)
     {
         connectionListView.Enabled = false;
         comPortSettingsView.Enabled = false;
@@ -73,6 +74,7 @@ public partial class ComMainForm : Form
             // Enable user interaction after initialization succeeds.
             connectionListView.Enabled = true;
             _connectionController.DataReceived += ConnectionController_DataReceived;
+            _connectionController.MessageReceived += ConnectionController_MessageReceived;
         }
         catch (Exception ex)
         {
@@ -86,7 +88,7 @@ public partial class ComMainForm : Form
         }
     }
 
-    private void MainForm_FormClosed(object? sender, FormClosedEventArgs e)
+    private void ComMainForm_FormClosed(object? sender, FormClosedEventArgs e)
     {
         _selectedConnection?.PropertyChanged -= SelectedConnection_PropertyChanged;
         _selectedConnection = null;
@@ -324,6 +326,19 @@ public partial class ComMainForm : Form
         }
     }
 
+    private void ConnectionController_MessageReceived(object? sender, ComMessageReceivedEventArgs e)
+    {
+        if (sender is not IComPortService connection)
+            return;
+
+        ConnectionMessageReceived?.Invoke(
+            this,
+            new ComConnectionMessageReceivedEventArgs(
+                connection.ConnectionId,
+                e.Data,
+                e.Timestamp));
+    }
+
     private async void DataSendingView_SendRequested(object? sender, EventArgs e)
     {
         if (_selectedConnection is null)
@@ -394,5 +409,7 @@ public partial class ComMainForm : Form
 
         dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
     }
+
+
 }
 

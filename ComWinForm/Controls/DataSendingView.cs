@@ -63,7 +63,13 @@ public partial class DataSendingView : UserControl
     {
         InitializeComponent();
 
-        btnSend.Click += (_, _) => SendRequested?.Invoke(this, EventArgs.Empty);
+        btnSend.Click += (_, _) =>
+        {
+            SendRequested?.Invoke(this, EventArgs.Empty);
+
+            txtSendData.Focus();
+            txtSendData.SelectAll();
+        };
 
         cboCommands.SelectedIndexChanged += (_, _) =>
         {
@@ -96,6 +102,7 @@ public partial class DataSendingView : UserControl
     public void ClearInput()
     {
         txtSendData.Clear();
+        txtSendData.Focus();
     }
 
     public void ClearCommandText()

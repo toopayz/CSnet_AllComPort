@@ -173,7 +173,8 @@ internal static class Program
 
         lock (System.Console.Out)
         {
-            System.Console.WriteLine($"[RAW      {DateTime.Now:HH:mm:ss.fff}] {Format(text)}");
+            //  uncomment to enable RAW data
+            //System.Console.WriteLine($"[RAW      {DateTime.Now:HH:mm:ss.fff}] {Format(text)}");
         }
     }
 
