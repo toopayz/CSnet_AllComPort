@@ -115,8 +115,8 @@ namespace ComWinForm
             Name = "ComMainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Test for Port COM - Multi COM";
-            FormClosed += MainForm_FormClosed;
-            Load += MainForm_Load;
+            FormClosed += ComMainForm_FormClosed;
+            Load += ComMainForm_Load;
             splitMain.Panel1.ResumeLayout(false);
             splitMain.Panel2.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();

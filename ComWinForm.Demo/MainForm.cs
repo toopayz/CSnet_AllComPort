@@ -26,9 +26,10 @@ public partial class MainForm : Form
 
         _connectionDisplays = new Dictionary<string, RichTextBox>(StringComparer.OrdinalIgnoreCase)
         {
-            [ConstValue.ComPortId_AAA] = rtbComAAA,
-            [ConstValue.ComPortId_BBB] = rtbComBBB,
-            [ConstValue.ComPortId_CCC] = rtbComCCC
+            [ConstValue.ComPortId_01] = rtbCom11,
+            [ConstValue.ComPortId_02] = rtbCom22,
+            [ConstValue.ComPortId_03] = rtbCom33
+            // add another device, see ConstValue.cs and JSON file
         };
     }
 
@@ -73,7 +74,8 @@ public partial class MainForm : Form
         }
         finally
         {
-            BeginInvoke(Close);
+            if (!IsDisposed && IsHandleCreated)
+                BeginInvoke(Close);
         }
     }
 
@@ -88,12 +90,11 @@ public partial class MainForm : Form
 
             if (_comMainForm == null || _comMainForm.IsDisposed)
             {
-                _comMainForm = new ComMainForm(
-                    _configurationManager,
-                    configurationFile);
-
+                _comMainForm = new ComMainForm(_configurationManager, configurationFile);
                 _comMainForm.FormClosing += ComMainForm_FormClosing;
-                _comMainForm.ConnectionDataReceived += ComMainForm_ConnectionDataReceived;
+                //  unComment to see RAW received data
+                //_comMainForm.ConnectionDataReceived += ComMainForm_ConnectionDataReceived;
+                _comMainForm.ConnectionMessageReceived += ComMainForm_ConnectionMessageReceived;
             }
 
             _comMainForm.Show();
@@ -122,8 +123,36 @@ public partial class MainForm : Form
             return;
         }
 
-        string receivedText = System.Text.Encoding.UTF8.GetString(e.Data);
+        string receivedText = System.Text.Encoding.UTF8.GetString(e.Data)
+            .Replace("\r", "\\r")
+            .Replace("\n", "\\n");
         richTextBox.AppendText($"[{e.Timestamp:HH:mm:ss.fff}] {receivedText}{Environment.NewLine}");
+        richTextBox.ScrollToCaret();
+    }
+
+    private void ComMainForm_ConnectionMessageReceived(object? sender, ComConnectionMessageReceivedEventArgs e)
+    {
+        if (!_connectionDisplays.TryGetValue(e.ConnectionId, out RichTextBox? richTextBox))
+            return;
+
+        if (richTextBox.InvokeRequired)
+        {
+            richTextBox.BeginInvoke(() => ComMainForm_ConnectionMessageReceived(sender, e));
+            return;
+        }
+
+        string receivedText = System.Text.Encoding.UTF8.GetString(e.Data)
+            .TrimEnd('\r', '\n');
+        richTextBox.AppendText($"[{e.Timestamp:HH:mm:ss.fff}] {receivedText}{Environment.NewLine}");
+        richTextBox.ScrollToCaret();
+    }
+
+    //  ------------------------------------------------------------------------------------------------
+    private void btnClear11_Click(object sender, EventArgs e)
+    {
+             if (sender == btnClear11)      rtbCom11.Clear();
+        else if (sender == btnClear22)      rtbCom22.Clear();
+        else if (sender == btnClear33)      rtbCom33.Clear();
     }
 
     //  ------------------------------------------------------------------------------------------------
