@@ -49,11 +49,11 @@ The repository also includes **TooPayZ ComWinForm**, a Windows Forms interface b
 
 ### ComCore Console Demo
 
-![ComCore Console Demo](docs/images/comcore-console.png)
+![ComCore Console Demo](docs/images/console.png)
 
 ### ComWinForm Demo
 
-![ComWinForm Demo](docs/images/comwinform.png)
+![ComWinForm Demo](docs/images/winform.png)
 
 ## Requirements
 
