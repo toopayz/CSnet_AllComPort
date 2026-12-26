@@ -43,10 +43,10 @@ namespace ComWinForm.Controls
             grpDataReceiving.Controls.Add(rtbReceivedData);
             grpDataReceiving.Controls.Add(panel1);
             grpDataReceiving.Dock = DockStyle.Fill;
-            grpDataReceiving.Location = new Point(0, 0);
+            grpDataReceiving.Location = new Point(3, 3);
             grpDataReceiving.Name = "grpDataReceiving";
             grpDataReceiving.Padding = new Padding(5);
-            grpDataReceiving.Size = new Size(573, 264);
+            grpDataReceiving.Size = new Size(454, 258);
             grpDataReceiving.TabIndex = 18;
             grpDataReceiving.TabStop = false;
             grpDataReceiving.Text = " Data Receiving ";
@@ -62,7 +62,7 @@ namespace ComWinForm.Controls
             rtbReceivedData.Location = new Point(5, 21);
             rtbReceivedData.Name = "rtbReceivedData";
             rtbReceivedData.ReadOnly = true;
-            rtbReceivedData.Size = new Size(563, 208);
+            rtbReceivedData.Size = new Size(444, 202);
             rtbReceivedData.TabIndex = 0;
             rtbReceivedData.Text = "Data Received here...";
             rtbReceivedData.WordWrap = false;
@@ -73,10 +73,10 @@ namespace ComWinForm.Controls
             panel1.Controls.Add(cboReceiveMode);
             panel1.Controls.Add(btnClearReceived);
             panel1.Dock = DockStyle.Bottom;
-            panel1.Location = new Point(5, 229);
+            panel1.Location = new Point(5, 223);
             panel1.Name = "panel1";
             panel1.Padding = new Padding(3);
-            panel1.Size = new Size(563, 30);
+            panel1.Size = new Size(444, 30);
             panel1.TabIndex = 22;
             // 
             // lblActivityStatus
@@ -85,7 +85,7 @@ namespace ComWinForm.Controls
             lblActivityStatus.ForeColor = Color.DimGray;
             lblActivityStatus.Location = new Point(3, 3);
             lblActivityStatus.Name = "lblActivityStatus";
-            lblActivityStatus.Size = new Size(361, 24);
+            lblActivityStatus.Size = new Size(242, 24);
             lblActivityStatus.TabIndex = 16;
             lblActivityStatus.Text = "Ready";
             lblActivityStatus.TextAlign = ContentAlignment.MiddleLeft;
@@ -97,7 +97,7 @@ namespace ComWinForm.Controls
             cboReceiveMode.DropDownStyle = ComboBoxStyle.DropDownList;
             cboReceiveMode.FormattingEnabled = true;
             cboReceiveMode.Items.AddRange(new object[] { "ASCII", "Hex" });
-            cboReceiveMode.Location = new Point(364, 3);
+            cboReceiveMode.Location = new Point(245, 3);
             cboReceiveMode.Name = "cboReceiveMode";
             cboReceiveMode.Size = new Size(121, 23);
             cboReceiveMode.TabIndex = 17;
@@ -107,7 +107,7 @@ namespace ComWinForm.Controls
             btnClearReceived.BackColor = Color.Gold;
             btnClearReceived.Cursor = Cursors.Hand;
             btnClearReceived.Dock = DockStyle.Right;
-            btnClearReceived.Location = new Point(485, 3);
+            btnClearReceived.Location = new Point(366, 3);
             btnClearReceived.Name = "btnClearReceived";
             btnClearReceived.Size = new Size(75, 24);
             btnClearReceived.TabIndex = 4;
@@ -121,7 +121,8 @@ namespace ComWinForm.Controls
             AutoScaleMode = AutoScaleMode.Font;
             Controls.Add(grpDataReceiving);
             Name = "DataReceivingView";
-            Size = new Size(573, 264);
+            Padding = new Padding(3);
+            Size = new Size(460, 264);
             grpDataReceiving.ResumeLayout(false);
             panel1.ResumeLayout(false);
             ResumeLayout(false);

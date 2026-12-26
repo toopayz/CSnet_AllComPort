@@ -50,7 +50,7 @@ namespace ComWinForm
             // splitMain.Panel1
             // 
             splitMain.Panel1.Controls.Add(connectionListView);
-            splitMain.Panel1MinSize = 180;
+            splitMain.Panel1MinSize = 210;
             // 
             // splitMain.Panel2
             // 
@@ -58,8 +58,8 @@ namespace ComWinForm
             splitMain.Panel2.Controls.Add(dataSendingView);
             splitMain.Panel2.Controls.Add(comPortSettingsView);
             splitMain.Panel2MinSize = 450;
-            splitMain.Size = new Size(808, 563);
-            splitMain.SplitterDistance = 220;
+            splitMain.Size = new Size(694, 351);
+            splitMain.SplitterDistance = 210;
             splitMain.TabIndex = 0;
             // 
             // connectionListView
@@ -68,7 +68,8 @@ namespace ComWinForm
             connectionListView.Location = new Point(0, 0);
             connectionListView.Margin = new Padding(0);
             connectionListView.Name = "connectionListView";
-            connectionListView.Size = new Size(218, 561);
+            connectionListView.Padding = new Padding(3);
+            connectionListView.Size = new Size(208, 349);
             connectionListView.TabIndex = 0;
             connectionListView.SelectionChanged += ConnectionListView_SelectionChanged;
             connectionListView.AddConnectionRequested += ConnectionListView_AddConnectionRequested;
@@ -77,41 +78,46 @@ namespace ComWinForm
             // dataReceivingView
             // 
             dataReceivingView.Dock = DockStyle.Fill;
-            dataReceivingView.Location = new Point(0, 298);
+            dataReceivingView.Location = new Point(0, 198);
             dataReceivingView.Margin = new Padding(0);
             dataReceivingView.Name = "dataReceivingView";
-            dataReceivingView.Size = new Size(582, 263);
+            dataReceivingView.Padding = new Padding(3);
+            dataReceivingView.Size = new Size(478, 151);
             dataReceivingView.TabIndex = 2;
             // 
             // dataSendingView
             // 
             dataSendingView.Dock = DockStyle.Top;
-            dataSendingView.Location = new Point(0, 190);
+            dataSendingView.Location = new Point(0, 90);
             dataSendingView.Margin = new Padding(0);
             dataSendingView.Name = "dataSendingView";
-            dataSendingView.Size = new Size(582, 108);
+            dataSendingView.Padding = new Padding(3);
+            dataSendingView.Size = new Size(478, 108);
             dataSendingView.TabIndex = 1;
             // 
             // comPortSettingsView
             // 
+            comPortSettingsView.AutoSize = true;
+            comPortSettingsView.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             comPortSettingsView.Dock = DockStyle.Top;
             comPortSettingsView.Location = new Point(0, 0);
             comPortSettingsView.Margin = new Padding(0);
             comPortSettingsView.Name = "comPortSettingsView";
-            comPortSettingsView.Size = new Size(582, 190);
+            comPortSettingsView.Size = new Size(478, 90);
             comPortSettingsView.TabIndex = 0;
             comPortSettingsView.ConnectRequested += ComPortSettingsView_ConnectRequested;
             comPortSettingsView.DisconnectRequested += ComPortSettingsView_DisconnectRequested;
             comPortSettingsView.ApplySettingsRequested += ComPortSettingsView_ApplySettingsRequested;
+            comPortSettingsView.SizeChanged += comPortSettingsView_SizeChanged;
             // 
             // ComMainForm
             // 
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             BackColor = Color.White;
-            ClientSize = new Size(808, 563);
+            ClientSize = new Size(694, 351);
             Controls.Add(splitMain);
-            MinimumSize = new Size(700, 500);
+            MinimumSize = new Size(710, 390);
             Name = "ComMainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Test for Port COM - Multi COM";
@@ -119,6 +125,7 @@ namespace ComWinForm
             Load += ComMainForm_Load;
             splitMain.Panel1.ResumeLayout(false);
             splitMain.Panel2.ResumeLayout(false);
+            splitMain.Panel2.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();
             splitMain.ResumeLayout(false);
             ResumeLayout(false);

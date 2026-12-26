@@ -31,6 +31,9 @@ public partial class MainForm : Form
             [ConstValue.ComPortId_03] = rtbCom33
             // add another device, see ConstValue.cs and JSON file
         };
+        labDevice11.Text = ConstValue.ComPortId_01;
+        labDevice22.Text = ConstValue.ComPortId_02;
+        labDevice33.Text = ConstValue.ComPortId_03;
     }
 
 
@@ -148,7 +151,7 @@ public partial class MainForm : Form
     }
 
     //  ------------------------------------------------------------------------------------------------
-    private void btnClear11_Click(object sender, EventArgs e)
+    private void BtnClear11_Click(object sender, EventArgs e)
     {
              if (sender == btnClear11)      rtbCom11.Clear();
         else if (sender == btnClear22)      rtbCom22.Clear();
