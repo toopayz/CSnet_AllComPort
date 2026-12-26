@@ -2,7 +2,7 @@
   <img src="docs/Images/banner.webp" alt="CSnet_AllComPort Banner" width="100%">
 </p>
 
-# TooPayZ AllComPort
+# TooPayZ AllComPort [2026-12-27]
 
 A reusable .NET library for serial port communication, connection management, and configurable message handling.
 

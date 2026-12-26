@@ -4,6 +4,7 @@ using ComCore.Enums;
 using ComCore.Interfaces;
 using ComCore.Models;
 using ComWinForm.Configuration;
+using ComWinForm.Controls;
 using ComWinForm.Forms;
 using ComWinForm.Models;
 using ComWinForm.Services;
@@ -14,6 +15,7 @@ public partial class ComMainForm : Form
 {
     //  ----------------------------------------------------------------------------------------
     private readonly string _configurationFile;
+    private int _previousSettingsHeight;
     private readonly IComConfigurationManager _configurationManager;
     private ConnectionViewModel? _selectedConnection;
     private ComConnectionController? _connectionController;
@@ -37,11 +39,12 @@ public partial class ComMainForm : Form
 
         InitializeComponent();
 
+        _previousSettingsHeight = comPortSettingsView.Height;
         dataReceivingView.ClearRequested += DataReceivingView_ClearRequested;
         dataSendingView.SendRequested += DataSendingView_SendRequested;
         dataReceivingView.ReceiveModeChanged += DataReceivingView_ReceiveModeChanged;
     }
-    
+
     private async void ComMainForm_Load(object? sender, EventArgs e)
     {
         connectionListView.Enabled = false;
@@ -122,7 +125,7 @@ public partial class ComMainForm : Form
                 MessageBoxIcon.Error);
         }
     }
-    
+
     private async void ConnectionListView_RemoveConnectionRequested(object? sender, ConnectionViewModel? connection)
     {
         if (connection is null)
@@ -174,7 +177,7 @@ public partial class ComMainForm : Form
         }
 
         _selectedConnection.PropertyChanged += SelectedConnection_PropertyChanged;
-        
+
         comPortSettingsView.Enabled = true;
         comPortSettingsView.BindSettings(_selectedConnection.Settings);
         comPortSettingsView.SetConnectionState(_selectedConnection.State);
@@ -410,6 +413,18 @@ public partial class ComMainForm : Form
         dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
     }
 
+    private void comPortSettingsView_SizeChanged(object sender, EventArgs e)
+    {
+        int heightDifference = comPortSettingsView.Height - _previousSettingsHeight;
 
+        if (heightDifference != 0)
+        {
+            ClientSize = new Size(
+                ClientSize.Width,
+                ClientSize.Height + heightDifference);
+
+            _previousSettingsHeight = comPortSettingsView.Height;
+        }
+    }
 }
 

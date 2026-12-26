@@ -164,5 +164,3 @@ public partial class ComPortDetailedView : UserControl
     }
 
 }
-
-

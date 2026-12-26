@@ -51,9 +51,9 @@ namespace ComWinForm.Controls
             grpDataSending.Controls.Add(cboCommands);
             grpDataSending.Controls.Add(lblCommand);
             grpDataSending.Dock = DockStyle.Fill;
-            grpDataSending.Location = new Point(0, 0);
+            grpDataSending.Location = new Point(3, 3);
             grpDataSending.Name = "grpDataSending";
-            grpDataSending.Size = new Size(578, 111);
+            grpDataSending.Size = new Size(454, 98);
             grpDataSending.TabIndex = 17;
             grpDataSending.TabStop = false;
             grpDataSending.Text = " Data Sending ";
@@ -66,7 +66,7 @@ namespace ComWinForm.Controls
             chkClearSend.Checked = true;
             chkClearSend.CheckState = CheckState.Checked;
             chkClearSend.Cursor = Cursors.Hand;
-            chkClearSend.Location = new Point(463, 30);
+            chkClearSend.Location = new Point(274, 44);
             chkClearSend.Name = "chkClearSend";
             chkClearSend.Size = new Size(109, 19);
             chkClearSend.TabIndex = 23;
@@ -78,7 +78,7 @@ namespace ComWinForm.Controls
             cboCommunicationMode.Cursor = Cursors.Hand;
             cboCommunicationMode.DropDownStyle = ComboBoxStyle.DropDownList;
             cboCommunicationMode.FormattingEnabled = true;
-            cboCommunicationMode.Location = new Point(278, 26);
+            cboCommunicationMode.Location = new Point(278, 19);
             cboCommunicationMode.Name = "cboCommunicationMode";
             cboCommunicationMode.Size = new Size(111, 23);
             cboCommunicationMode.TabIndex = 22;
@@ -86,7 +86,7 @@ namespace ComWinForm.Controls
             // lblCommunicationMode
             // 
             lblCommunicationMode.AutoSize = true;
-            lblCommunicationMode.Location = new Point(225, 29);
+            lblCommunicationMode.Location = new Point(225, 22);
             lblCommunicationMode.Name = "lblCommunicationMode";
             lblCommunicationMode.Size = new Size(47, 15);
             lblCommunicationMode.TabIndex = 21;
@@ -95,7 +95,7 @@ namespace ComWinForm.Controls
             // lblSendData
             // 
             lblSendData.AutoSize = true;
-            lblSendData.Location = new Point(9, 54);
+            lblSendData.Location = new Point(9, 47);
             lblSendData.Name = "lblSendData";
             lblSendData.Size = new Size(40, 15);
             lblSendData.TabIndex = 20;
@@ -106,7 +106,7 @@ namespace ComWinForm.Controls
             btnSend.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnSend.BackColor = Color.LightGreen;
             btnSend.Cursor = Cursors.Hand;
-            btnSend.Location = new Point(513, 67);
+            btnSend.Location = new Point(389, 60);
             btnSend.Name = "btnSend";
             btnSend.Size = new Size(59, 30);
             btnSend.TabIndex = 19;
@@ -116,16 +116,16 @@ namespace ComWinForm.Controls
             // txtSendData
             // 
             txtSendData.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txtSendData.Location = new Point(9, 72);
+            txtSendData.Location = new Point(9, 65);
             txtSendData.Name = "txtSendData";
-            txtSendData.Size = new Size(498, 23);
+            txtSendData.Size = new Size(374, 23);
             txtSendData.TabIndex = 18;
             // 
             // cboCommands
             // 
             cboCommands.Cursor = Cursors.Hand;
             cboCommands.FormattingEnabled = true;
-            cboCommands.Location = new Point(88, 26);
+            cboCommands.Location = new Point(88, 19);
             cboCommands.Name = "cboCommands";
             cboCommands.Size = new Size(111, 23);
             cboCommands.TabIndex = 17;
@@ -133,7 +133,7 @@ namespace ComWinForm.Controls
             // lblCommand
             // 
             lblCommand.AutoSize = true;
-            lblCommand.Location = new Point(9, 29);
+            lblCommand.Location = new Point(9, 22);
             lblCommand.Name = "lblCommand";
             lblCommand.Size = new Size(73, 15);
             lblCommand.TabIndex = 16;
@@ -145,7 +145,8 @@ namespace ComWinForm.Controls
             AutoScaleMode = AutoScaleMode.Font;
             Controls.Add(grpDataSending);
             Name = "DataSendingView";
-            Size = new Size(578, 111);
+            Padding = new Padding(3);
+            Size = new Size(460, 104);
             grpDataSending.ResumeLayout(false);
             grpDataSending.PerformLayout();
             ResumeLayout(false);

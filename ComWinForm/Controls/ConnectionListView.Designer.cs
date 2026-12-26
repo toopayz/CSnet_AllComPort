@@ -41,10 +41,10 @@ namespace ComWinForm.Controls
             grpConnections.Controls.Add(btnAddConnection);
             grpConnections.Controls.Add(lstConnections);
             grpConnections.Dock = DockStyle.Fill;
-            grpConnections.Location = new Point(0, 0);
+            grpConnections.Location = new Point(3, 3);
             grpConnections.Name = "grpConnections";
             grpConnections.Padding = new Padding(8);
-            grpConnections.Size = new Size(324, 592);
+            grpConnections.Size = new Size(318, 586);
             grpConnections.TabIndex = 1;
             grpConnections.TabStop = false;
             grpConnections.Text = " COM Port List ";
@@ -53,7 +53,7 @@ namespace ComWinForm.Controls
             // 
             btnRemoveConnection.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnRemoveConnection.Cursor = Cursors.Hand;
-            btnRemoveConnection.Location = new Point(223, 554);
+            btnRemoveConnection.Location = new Point(217, 548);
             btnRemoveConnection.Name = "btnRemoveConnection";
             btnRemoveConnection.Size = new Size(85, 30);
             btnRemoveConnection.TabIndex = 2;
@@ -64,7 +64,7 @@ namespace ComWinForm.Controls
             // 
             btnAddConnection.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             btnAddConnection.Cursor = Cursors.Hand;
-            btnAddConnection.Location = new Point(17, 554);
+            btnAddConnection.Location = new Point(17, 548);
             btnAddConnection.Name = "btnAddConnection";
             btnAddConnection.Size = new Size(85, 30);
             btnAddConnection.TabIndex = 1;
@@ -80,7 +80,7 @@ namespace ComWinForm.Controls
             lstConnections.IntegralHeight = false;
             lstConnections.Location = new Point(9, 20);
             lstConnections.Name = "lstConnections";
-            lstConnections.Size = new Size(305, 526);
+            lstConnections.Size = new Size(299, 520);
             lstConnections.TabIndex = 0;
             // 
             // ConnectionListView
@@ -89,6 +89,7 @@ namespace ComWinForm.Controls
             AutoScaleMode = AutoScaleMode.Font;
             Controls.Add(grpConnections);
             Name = "ConnectionListView";
+            Padding = new Padding(3);
             Size = new Size(324, 592);
             grpConnections.ResumeLayout(false);
             ResumeLayout(false);
