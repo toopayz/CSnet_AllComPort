@@ -15,8 +15,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\ComCore\ComCore.csproj" />
-        <ProjectReference Include="..\ComWinForm\ComWinForm.csproj" />
+      <ProjectReference Include="..\ComCore\ComCore.csproj" />
+      <ProjectReference Include="..\ComWinForm\ComWinForm.csproj" />
     </ItemGroup>
 
 </Project>
