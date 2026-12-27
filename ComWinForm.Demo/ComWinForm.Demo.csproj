@@ -8,6 +8,10 @@
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
 
+	<ItemGroup>
+		<Content Remove="**\Configurations\ComConfig.json" />
+	</ItemGroup>
+
     <ItemGroup>
         <Content Include="Config\ComConfig.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -15,8 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\ComCore\ComCore.csproj" />
-      <ProjectReference Include="..\ComWinForm\ComWinForm.csproj" />
+        <PackageReference Include="TooPayZ.ComWinForm" Version="1.0.9" />
     </ItemGroup>
 
 </Project>
