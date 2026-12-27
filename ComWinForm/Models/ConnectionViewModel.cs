@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using ComCore.Enums;
 using ComCore.Models;
+using ComWinForm.Services;
 
 namespace ComWinForm.Models;
 
@@ -26,6 +27,23 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         }
     }
     public List<byte[]> ReceivedData { get; } = [];
+    public List<ReceivedMessageViewModel> ReceivedMessages { get; } = [];
+
+    //  ---------------------------------------------------------
+    private bool _startLog = true;
+    private ComLogFileService? _logFileService;
+    public string LogFilePath => _logFileService?.CurrentLogFilePath ?? string.Empty;
+    public bool StartLog { get => _startLog;
+        set
+        {
+            if (_startLog == value)
+                return;
+
+            _startLog = value;
+            OnPropertyChanged();
+        }
+    }
+
 
     //  ------------------------------------------------------------------------------------------------
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -98,10 +116,50 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         ReceivedData.Add([.. data]);
     }
 
+    public void AddReceivedMessage(byte[] data, DateTime timestamp)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        ReceivedMessages.Add(new ReceivedMessageViewModel(data, timestamp));
+    }
+
     public void ClearReceivedData()
     {
         ReceivedData.Clear();
+        ReceivedMessages.Clear();
     }
+
+
+    //  ------------------------------------------------------------------------------------------------
+    public void InitializeLog(string applicationRoot)
+    {
+        _logFileService ??= new ComLogFileService(applicationRoot, ConnectionId);
+        OnPropertyChanged(nameof(LogFilePath));
+    }
+
+    public void CreateNewLog()
+    {
+        if (_logFileService is null)
+            return;
+
+        _logFileService.CreateNewLog();
+        OnPropertyChanged(nameof(LogFilePath));
+    }
+
+    public void AppendLog(byte[] data, DateTime timestamp, string receiveMode)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        if (!StartLog || _logFileService is null)
+            return;
+
+        _logFileService.Append(
+            data,
+            timestamp,
+            receiveMode,
+            Settings.EncodingName);
+    }
+
 
     //  ------------------------------------------------------------------------------------------------
 }

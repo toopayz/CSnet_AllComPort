@@ -5,14 +5,14 @@ namespace ComWinForm.Apps;
 internal static class Program
 {
     [STAThread]
-    static async Task Main()
+    static void Main()
     {
         ApplicationConfiguration.Initialize();
 
         ComConnectionManager connectionManager = new();
         ComConfigurationManager configurationManager = new(connectionManager);
 
-        string configurationFile = Path.Combine(AppContext.BaseDirectory, "Configurations", "ComConfig.json");
+        string configurationFile = Path.Combine(AppContext.BaseDirectory, "Config", "ComConfig.json");
 
         try
         {
@@ -23,7 +23,10 @@ internal static class Program
         }
         finally
         {
-            await connectionManager.DisposeAsync();
+            Task.Run(async () =>
+                await connectionManager.DisposeAsync())
+                .GetAwaiter()
+                .GetResult();
         }
     }
 }

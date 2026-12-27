@@ -1,4 +1,4 @@
-﻿using ComCore.Configuration;
+using ComCore.Configuration;
 using ComCore.Exceptions;
 using ComCore.Interfaces;
 using ComCore.Models;
@@ -25,6 +25,7 @@ public sealed class ComConfigurationManager : IComConfigurationManager
     }
 
     //  ----------------------------------------------------------------------------------------
+    public bool ShowTimeLog => _configuration.ShowTimeLog;
     public IReadOnlyList<ComConnectionConfiguration> Connections =>
         [.. Volatile.Read(ref _publishedConnections).Select(CreateConfigurationSnapshot)];
 
@@ -72,8 +73,9 @@ public sealed class ComConfigurationManager : IComConfigurationManager
     {
         return new ComConfiguration
         {
+            ShowTimeLog = _configuration.ShowTimeLog,
             Connections = [.. _configuration.Connections
-                .Select(x => ReferenceEquals(x, existing) ? updated : x)]
+            .Select(x => ReferenceEquals(x, existing) ? updated : x)]
         };
     }
     
@@ -187,6 +189,39 @@ public sealed class ComConfigurationManager : IComConfigurationManager
         }
     }
 
+    public async Task UpdateShowTimeLogAsync(bool showTimeLog, CancellationToken cancellationToken = default)
+    {
+        await _operationLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            if (_configurationPath is null)
+                throw new InvalidOperationException("Configuration has not been loaded.");
+
+            if (_configuration.ShowTimeLog == showTimeLog)
+                return;
+
+            ComConfiguration updatedConfiguration = new()
+            {
+                ShowTimeLog = showTimeLog,
+                Connections = [.. _configuration.Connections]
+            };
+
+            // Save candidate configuration first.
+            await _configurationLoader.SaveAsync(
+                _configurationPath,
+                updatedConfiguration,
+                cancellationToken);
+
+            // Commit only after saving succeeds.
+            _configuration = updatedConfiguration;
+        }
+        finally
+        {
+            _operationLock.Release();
+        }
+    }
+
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
         await _operationLock.WaitAsync(cancellationToken);
@@ -229,6 +264,7 @@ public sealed class ComConfigurationManager : IComConfigurationManager
             // Validate the candidate configuration before creating a live connection.
             ComConfiguration candidateConfiguration = new()
             {
+                ShowTimeLog = _configuration.ShowTimeLog,
                 Connections = [.. _configuration.Connections, configurationSnapshot]
             };
 
@@ -311,11 +347,12 @@ public sealed class ComConfigurationManager : IComConfigurationManager
             // Prepare configuration without the connection.
             ComConfiguration updatedConfiguration = new()
             {
+                ShowTimeLog = _configuration.ShowTimeLog,
                 Connections = [.. _configuration.Connections
-            .Where(x => !string.Equals(
-                x.ConnectionId,
-                connectionId,
-                StringComparison.OrdinalIgnoreCase))]
+                    .Where(x => !string.Equals(
+                        x.ConnectionId,
+                        connectionId,
+                        StringComparison.OrdinalIgnoreCase))]
             };
 
             // Persist candidate configuration first.

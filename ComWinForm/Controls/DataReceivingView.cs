@@ -1,29 +1,65 @@
+using ComWinForm.Models;
+
 namespace ComWinForm.Controls;
 
 public partial class DataReceivingView : UserControl
 {
+    //  ------------------------------------------------------------------------------------------------
     private string SelectedReceiveMode => cboReceiveMode.SelectedItem?.ToString() ?? "ASCII";
+
+
+    //  ------------------------------------------------------------------------------------------------
+    public string ReceiveMode => SelectedReceiveMode;
     public event EventHandler? ClearRequested;
     public event EventHandler? ReceiveModeChanged;
+    public event EventHandler<bool>? ShowTimeStampChanged;
+    public event EventHandler? CopyLogFileRequested;
+    public event EventHandler? NewLogRequested;
+    public event EventHandler<bool>? StartLogChanged;
+
 
     //  ------------------------------------------------------------------------------------------------
     public DataReceivingView()
     {
         InitializeComponent();
         cboReceiveMode.SelectedIndex = 0; // Default to ASCII mode
-
-        cboReceiveMode.SelectedIndexChanged += (_, _) =>
-        {
-            ReceiveModeChanged?.Invoke(this, EventArgs.Empty);
-        };
     }
 
+
+    //  ----------------------------------------------------------------------------------------
     private void BtnClearReceived_Click(object sender, EventArgs e)
     {
         Clear();
         ClearRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private void ChkShowTimeStamp_CheckedChanged(object sender, EventArgs e)
+    {
+        ShowTimeStampChanged?.Invoke(this, chkShowTimeStamp.Checked);
+    }
+
+    private void CboReceiveMode_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        ReceiveModeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BtnCopyFilename_Click(object? sender, EventArgs e)
+    {
+        CopyLogFileRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BtnNewLog_Click(object? sender, EventArgs e)
+    {
+        NewLogRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ChkEnableLog_CheckedChanged(object? sender, EventArgs e)
+    {
+        StartLogChanged?.Invoke(this, chkEnableLog.Checked);
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
     public void Clear()
     {
         rtbReceivedData.Clear();
@@ -37,9 +73,7 @@ public partial class DataReceivingView : UserControl
         string displayText = SelectedReceiveMode switch
         {
             "ASCII" => System.Text.Encoding.ASCII.GetString(data),
-
             "Hex" => string.Join(" ", data.Select(x => x.ToString("X2"))),
-
             _ => throw new InvalidOperationException(
                 "Unsupported receive display mode.")
         };
@@ -52,7 +86,6 @@ public partial class DataReceivingView : UserControl
         }
 
         rtbReceivedData.AppendText(displayText);
-
         rtbReceivedData.SelectionStart = rtbReceivedData.TextLength;
         rtbReceivedData.ScrollToCaret();
 
@@ -63,9 +96,7 @@ public partial class DataReceivingView : UserControl
     {
         ArgumentNullException.ThrowIfNull(receivedData);
 
-        byte[] allData = receivedData
-            .SelectMany(x => x)
-            .ToArray();
+        byte[] allData = [.. receivedData.SelectMany(x => x)];
 
         rtbReceivedData.Clear();
 
@@ -118,13 +149,76 @@ public partial class DataReceivingView : UserControl
         }
 
         rtbReceivedData.AppendText(displayText);
-
         rtbReceivedData.SelectionStart = rtbReceivedData.TextLength;
         rtbReceivedData.ScrollToCaret();
 
         lblActivityStatus.Text = $"Last received: {DateTime.Now:T}";
     }
 
+    public void RefreshMessages(IEnumerable<ReceivedMessageViewModel> receivedMessages, bool showTimeLog)
+    {
+        ArgumentNullException.ThrowIfNull(receivedMessages);
+
+        rtbReceivedData.Clear();
+        foreach (ReceivedMessageViewModel message in receivedMessages)
+        {
+            string displayText = SelectedReceiveMode switch
+            {
+                "ASCII" => System.Text.Encoding.ASCII.GetString(message.Data),
+                "Hex" => string.Join(" ", message.Data.Select(x => x.ToString("X2"))),
+                _ => throw new InvalidOperationException("Unsupported receive display mode.")
+            };
+
+            if (showTimeLog)
+            {
+                rtbReceivedData.AppendText($"[{message.Timestamp:HH:mm:ss.fff}] ");
+            }
+
+            rtbReceivedData.AppendText(displayText);
+
+            if (!displayText.EndsWith('\n') && !displayText.EndsWith('\r'))
+            {
+                rtbReceivedData.AppendText(Environment.NewLine);
+            }
+        }
+
+        rtbReceivedData.SelectionStart = rtbReceivedData.TextLength;
+        rtbReceivedData.ScrollToCaret();
+    }
+
+    public void SetShowTimeStamp(bool show)
+    {
+        chkShowTimeStamp.Checked = show;
+    }
+
+    public bool GetShowTimeStamp()
+    {
+        return chkShowTimeStamp.Checked;
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
+    public void SetLogFilePath(string path)
+    {
+        lblFilename.Text = string.IsNullOrWhiteSpace(path)
+            ? string.Empty
+            : $@"...\ComLog\{Path.GetFileName(path)}";
+    }
+
+    public void SetStartLog(bool enabled)
+    {
+        chkEnableLog.CheckedChanged -= ChkEnableLog_CheckedChanged;
+        chkEnableLog.Checked = enabled;
+        chkEnableLog.CheckedChanged += ChkEnableLog_CheckedChanged;
+    }
+
+    public bool GetStartLog()
+    {
+        return chkEnableLog.Checked;
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
 }
 
 
