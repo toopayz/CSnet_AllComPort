@@ -58,7 +58,7 @@ namespace ComWinForm
             splitMain.Panel2.Controls.Add(dataSendingView);
             splitMain.Panel2.Controls.Add(comPortSettingsView);
             splitMain.Panel2MinSize = 450;
-            splitMain.Size = new Size(694, 351);
+            splitMain.Size = new Size(743, 376);
             splitMain.SplitterDistance = 210;
             splitMain.TabIndex = 0;
             // 
@@ -69,7 +69,7 @@ namespace ComWinForm
             connectionListView.Margin = new Padding(0);
             connectionListView.Name = "connectionListView";
             connectionListView.Padding = new Padding(3);
-            connectionListView.Size = new Size(208, 349);
+            connectionListView.Size = new Size(208, 374);
             connectionListView.TabIndex = 0;
             connectionListView.SelectionChanged += ConnectionListView_SelectionChanged;
             connectionListView.AddConnectionRequested += ConnectionListView_AddConnectionRequested;
@@ -82,7 +82,7 @@ namespace ComWinForm
             dataReceivingView.Margin = new Padding(0);
             dataReceivingView.Name = "dataReceivingView";
             dataReceivingView.Padding = new Padding(3);
-            dataReceivingView.Size = new Size(478, 151);
+            dataReceivingView.Size = new Size(527, 176);
             dataReceivingView.TabIndex = 2;
             // 
             // dataSendingView
@@ -92,7 +92,7 @@ namespace ComWinForm
             dataSendingView.Margin = new Padding(0);
             dataSendingView.Name = "dataSendingView";
             dataSendingView.Padding = new Padding(3);
-            dataSendingView.Size = new Size(478, 108);
+            dataSendingView.Size = new Size(527, 108);
             dataSendingView.TabIndex = 1;
             // 
             // comPortSettingsView
@@ -103,7 +103,7 @@ namespace ComWinForm
             comPortSettingsView.Location = new Point(0, 0);
             comPortSettingsView.Margin = new Padding(0);
             comPortSettingsView.Name = "comPortSettingsView";
-            comPortSettingsView.Size = new Size(478, 90);
+            comPortSettingsView.Size = new Size(527, 90);
             comPortSettingsView.TabIndex = 0;
             comPortSettingsView.ConnectRequested += ComPortSettingsView_ConnectRequested;
             comPortSettingsView.DisconnectRequested += ComPortSettingsView_DisconnectRequested;
@@ -115,7 +115,7 @@ namespace ComWinForm
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             BackColor = Color.White;
-            ClientSize = new Size(694, 351);
+            ClientSize = new Size(743, 376);
             Controls.Add(splitMain);
             MinimumSize = new Size(710, 390);
             Name = "ComMainForm";

@@ -9,7 +9,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Content Include="Configurations\ComConfig.json">
+		<Content Include="..\Config\ComConfig.json">
+			<Link>Config\ComConfig.json</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>

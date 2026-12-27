@@ -12,31 +12,53 @@ public partial class DataReceivingView : UserControl
     public event EventHandler? ClearRequested;
     public event EventHandler? ReceiveModeChanged;
     public event EventHandler<bool>? ShowTimeStampChanged;
+    public event EventHandler? CopyLogFileRequested;
+    public event EventHandler? NewLogRequested;
+    public event EventHandler<bool>? StartLogChanged;
 
 
     //  ------------------------------------------------------------------------------------------------
     public DataReceivingView()
     {
         InitializeComponent();
-
         cboReceiveMode.SelectedIndex = 0; // Default to ASCII mode
-        cboReceiveMode.SelectedIndexChanged += (_, _) =>
-        {
-            ReceiveModeChanged?.Invoke(this, EventArgs.Empty);
-        };
-
-        chkShowTimeStamp.CheckedChanged += (_, _) =>
-        {
-            ShowTimeStampChanged?.Invoke(this, chkShowTimeStamp.Checked);
-        };
     }
 
+
+    //  ----------------------------------------------------------------------------------------
     private void BtnClearReceived_Click(object sender, EventArgs e)
     {
         Clear();
         ClearRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private void ChkShowTimeStamp_CheckedChanged(object sender, EventArgs e)
+    {
+        ShowTimeStampChanged?.Invoke(this, chkShowTimeStamp.Checked);
+    }
+
+    private void CboReceiveMode_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        ReceiveModeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BtnCopyFilename_Click(object? sender, EventArgs e)
+    {
+        CopyLogFileRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BtnNewLog_Click(object? sender, EventArgs e)
+    {
+        NewLogRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ChkEnableLog_CheckedChanged(object? sender, EventArgs e)
+    {
+        StartLogChanged?.Invoke(this, chkEnableLog.Checked);
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
     public void Clear()
     {
         rtbReceivedData.Clear();
@@ -172,6 +194,28 @@ public partial class DataReceivingView : UserControl
     {
         return chkShowTimeStamp.Checked;
     }
+
+
+    //  ----------------------------------------------------------------------------------------
+    public void SetLogFilePath(string path)
+    {
+        lblFilename.Text = string.IsNullOrWhiteSpace(path)
+            ? string.Empty
+            : $@"...\ComLog\{Path.GetFileName(path)}";
+    }
+
+    public void SetStartLog(bool enabled)
+    {
+        chkEnableLog.CheckedChanged -= ChkEnableLog_CheckedChanged;
+        chkEnableLog.Checked = enabled;
+        chkEnableLog.CheckedChanged += ChkEnableLog_CheckedChanged;
+    }
+
+    public bool GetStartLog()
+    {
+        return chkEnableLog.Checked;
+    }
+
 
     //  ----------------------------------------------------------------------------------------
 }

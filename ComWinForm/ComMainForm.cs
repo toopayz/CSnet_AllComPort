@@ -42,6 +42,9 @@ public partial class ComMainForm : Form
         dataSendingView.SendRequested += DataSendingView_SendRequested;
         dataReceivingView.ReceiveModeChanged += DataReceivingView_ReceiveModeChanged;
         dataReceivingView.ShowTimeStampChanged += DataReceivingView_ShowTimeStampChanged;
+        dataReceivingView.CopyLogFileRequested += DataReceivingView_CopyLogFileRequested;
+        dataReceivingView.NewLogRequested += DataReceivingView_NewLogRequested;
+        dataReceivingView.StartLogChanged += DataReceivingView_StartLogChanged;
     }
 
     private async void ComMainForm_Load(object? sender, EventArgs e)
@@ -79,6 +82,12 @@ public partial class ComMainForm : Form
             connectionListView.Enabled = true;
             _connectionController.DataReceived += ConnectionController_DataReceived;
             _connectionController.MessageReceived += ConnectionController_MessageReceived;
+
+            // Initialize an independent log file service for each connection.
+            foreach (ConnectionViewModel viewModel in ConnectionController.Connections)
+            {
+                viewModel.InitializeLog(AppContext.BaseDirectory);
+            }
         }
         catch (Exception ex)
         {
@@ -174,6 +183,9 @@ public partial class ComMainForm : Form
             dataSendingView.SetCommands([]);
             dataSendingView.SetCommunicationMode(CommunicationMode.Text);
             dataSendingView.Enabled = false;
+
+            dataReceivingView.SetLogFilePath(string.Empty);
+            dataReceivingView.SetStartLog(false);
             return;
         }
 
@@ -187,6 +199,10 @@ public partial class ComMainForm : Form
         dataSendingView.SetCommands(_selectedConnection.Commands);
         dataSendingView.SetCommunicationMode(_selectedConnection.Settings.CommunicationMode);
         dataSendingView.Enabled = true;
+
+        // Restore logging settings for the selected connection.
+        dataReceivingView.SetLogFilePath(_selectedConnection.LogFilePath);
+        dataReceivingView.SetStartLog(_selectedConnection.StartLog);
 
         // Display previously received data for the selected connection.
         //dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
@@ -222,6 +238,7 @@ public partial class ComMainForm : Form
             dataReceivingView.SetShowTimeStamp(_configurationManager.ShowTimeLog);
         }
     }
+
 
     //  ----------------------------------------------------------------------------------------
     private async void ComPortSettingsView_ConnectRequested(object? sender, EventArgs e)
@@ -363,6 +380,9 @@ public partial class ComMainForm : Form
         // Store the complete received message and its timestamp.
         viewModel.AddReceivedMessage(e.Data, e.Timestamp);
 
+        // Append the complete received message to this connection's log.
+        viewModel.AppendLog(e.Data, e.Timestamp);
+
         // Update the visible display only when this connection is selected.
         if (_selectedConnection?.ConnectionId == connection.ConnectionId)
         {
@@ -466,6 +486,45 @@ public partial class ComMainForm : Form
         }
     }
 
+
+    //  ----------------------------------------------------------------------------------------
+    private void DataReceivingView_CopyLogFileRequested(object? sender, EventArgs e)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        string logFilePath = _selectedConnection.LogFilePath;
+
+        if (string.IsNullOrWhiteSpace(logFilePath))
+            return;
+
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => Clipboard.SetText(logFilePath));
+            return;
+        }
+
+        Clipboard.SetText(logFilePath);
+    }
+
+    private void DataReceivingView_NewLogRequested(object? sender, EventArgs e)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        _selectedConnection.CreateNewLog();
+
+        dataReceivingView.SetLogFilePath(_selectedConnection.LogFilePath);
+    }
+
+    private void DataReceivingView_StartLogChanged(object? sender, bool enabled)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        _selectedConnection.StartLog = enabled;
+    }
+
+
     //  ----------------------------------------------------------------------------------------
 }
-
