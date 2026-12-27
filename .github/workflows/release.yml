@@ -32,12 +32,24 @@ jobs:
         shell: pwsh
         run: |
           $tag = $env:TAG_NAME
+          $notesFile = "release-notes/$tag.md"
 
-          gh release create $tag `
-            artifacts/ComWinForm.Apps-win-x64.zip `
-            artifacts/ComWinForm.Demo-win-x64.zip `
-            --title "CSnet AllComPort $tag" `
-            --generate-notes
+          $releaseArgs = @(
+              $tag
+              "artifacts/ComWinForm.Apps-win-x64.zip"
+              "artifacts/ComWinForm.Demo-win-x64.zip"
+              "--title"
+              "CSnet AllComPort $tag"
+          )
+
+          if (Test-Path $notesFile) {
+              $releaseArgs += @("--notes-file", $notesFile)
+          }
+          else {
+              $releaseArgs += "--generate-notes"
+          }
+
+          gh release create @releaseArgs
 
           if ($LASTEXITCODE -ne 0) {
               throw "GitHub Release creation failed."
