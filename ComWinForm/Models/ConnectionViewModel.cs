@@ -26,6 +26,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         }
     }
     public List<byte[]> ReceivedData { get; } = [];
+    public List<ReceivedMessageViewModel> ReceivedMessages { get; } = [];
 
     //  ------------------------------------------------------------------------------------------------
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -98,9 +99,17 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         ReceivedData.Add([.. data]);
     }
 
+    public void AddReceivedMessage(byte[] data, DateTime timestamp)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        ReceivedMessages.Add(new ReceivedMessageViewModel(data, timestamp));
+    }
+
     public void ClearReceivedData()
     {
         ReceivedData.Clear();
+        ReceivedMessages.Clear();
     }
 
     //  ------------------------------------------------------------------------------------------------

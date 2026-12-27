@@ -3,8 +3,6 @@ using ComCore.Configuration;
 using ComCore.Enums;
 using ComCore.Interfaces;
 using ComCore.Models;
-using ComWinForm.Configuration;
-using ComWinForm.Controls;
 using ComWinForm.Forms;
 using ComWinForm.Models;
 using ComWinForm.Services;
@@ -29,13 +27,13 @@ public partial class ComMainForm : Form
 
 
     //  ----------------------------------------------------------------------------------------
-    public ComMainForm(IComConfigurationManager configurationManager, string? configurationFile = null)
+    public ComMainForm(IComConfigurationManager configurationManager, string configurationFile)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
+        ArgumentException.ThrowIfNullOrWhiteSpace(configurationFile);
+
         _configurationManager = configurationManager;
-        _configurationFile = string.IsNullOrWhiteSpace(configurationFile)
-            ? AppConfigurationPaths.ConfigurationFile
-            : Path.GetFullPath(configurationFile);
+        _configurationFile = Path.GetFullPath(configurationFile);
 
         InitializeComponent();
 
@@ -43,6 +41,7 @@ public partial class ComMainForm : Form
         dataReceivingView.ClearRequested += DataReceivingView_ClearRequested;
         dataSendingView.SendRequested += DataSendingView_SendRequested;
         dataReceivingView.ReceiveModeChanged += DataReceivingView_ReceiveModeChanged;
+        dataReceivingView.ShowTimeStampChanged += DataReceivingView_ShowTimeStampChanged;
     }
 
     private async void ComMainForm_Load(object? sender, EventArgs e)
@@ -54,6 +53,8 @@ public partial class ComMainForm : Form
         {
             // Load or create JSON configuration and initialize COM connections.
             await _configurationManager.LoadAsync(_configurationFile);
+
+            dataReceivingView.SetShowTimeStamp(_configurationManager.ShowTimeLog);
 
             // Initialize connection controller.
             _connectionController = new ComConnectionController(_configurationManager);
@@ -188,7 +189,8 @@ public partial class ComMainForm : Form
         dataSendingView.Enabled = true;
 
         // Display previously received data for the selected connection.
-        dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+        //dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+        dataReceivingView.RefreshMessages(_selectedConnection.ReceivedMessages, _configurationManager.ShowTimeLog);
     }
 
     private void DataReceivingView_ClearRequested(object? sender, EventArgs e)
@@ -196,6 +198,30 @@ public partial class ComMainForm : Form
         _selectedConnection?.ClearReceivedData();
     }
 
+    private async void DataReceivingView_ShowTimeStampChanged(object? sender, bool showTimeStamp)
+    {
+        try
+        {
+            await _configurationManager.UpdateShowTimeLogAsync(showTimeStamp);
+
+            if (_selectedConnection is not null)
+            {
+                dataReceivingView.RefreshMessages(
+                    _selectedConnection.ReceivedMessages,
+                    _configurationManager.ShowTimeLog);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Configuration Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+
+            dataReceivingView.SetShowTimeStamp(_configurationManager.ShowTimeLog);
+        }
+    }
 
     //  ----------------------------------------------------------------------------------------
     private async void ComPortSettingsView_ConnectRequested(object? sender, EventArgs e)
@@ -321,18 +347,29 @@ public partial class ComMainForm : Form
                 connection.ConnectionId,
                 e.Data,
                 e.Timestamp));
-
-        // Update the visible display only when this connection is selected.
-        if (_selectedConnection?.ConnectionId == connection.ConnectionId)
-        {
-            dataReceivingView.RefreshData(viewModel.ReceivedData);
-        }
     }
 
     private void ConnectionController_MessageReceived(object? sender, ComMessageReceivedEventArgs e)
     {
         if (sender is not IComPortService connection)
             return;
+
+        ConnectionViewModel? viewModel = ConnectionController.Connections
+            .FirstOrDefault(x => x.ConnectionId == connection.ConnectionId);
+
+        if (viewModel is null)
+            return;
+
+        // Store the complete received message and its timestamp.
+        viewModel.AddReceivedMessage(e.Data, e.Timestamp);
+
+        // Update the visible display only when this connection is selected.
+        if (_selectedConnection?.ConnectionId == connection.ConnectionId)
+        {
+            dataReceivingView.RefreshMessages(
+                viewModel.ReceivedMessages,
+                _configurationManager.ShowTimeLog);
+        }
 
         ConnectionMessageReceived?.Invoke(
             this,
@@ -410,10 +447,12 @@ public partial class ComMainForm : Form
         if (_selectedConnection is null)
             return;
 
-        dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+        dataReceivingView.RefreshMessages(
+            _selectedConnection.ReceivedMessages,
+            _configurationManager.ShowTimeLog);
     }
 
-    private void comPortSettingsView_SizeChanged(object sender, EventArgs e)
+    private void ComPortSettingsView_SizeChanged(object sender, EventArgs e)
     {
         int heightDifference = comPortSettingsView.Height - _previousSettingsHeight;
 
@@ -426,5 +465,7 @@ public partial class ComMainForm : Form
             _previousSettingsHeight = comPortSettingsView.Height;
         }
     }
+
+    //  ----------------------------------------------------------------------------------------
 }
 

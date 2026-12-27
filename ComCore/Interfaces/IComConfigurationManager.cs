@@ -1,9 +1,11 @@
-﻿using ComCore.Configuration;
+using ComCore.Configuration;
 
 namespace ComCore.Interfaces;
 
 public interface IComConfigurationManager
 {
+    bool ShowTimeLog { get; }
+    Task UpdateShowTimeLogAsync(bool showTimeLog, CancellationToken cancellationToken = default);
     IReadOnlyList<ComConnectionConfiguration> Connections { get; }
     Task LoadAsync(string path, CancellationToken cancellationToken = default);
     Task SaveAsync(CancellationToken cancellationToken = default);

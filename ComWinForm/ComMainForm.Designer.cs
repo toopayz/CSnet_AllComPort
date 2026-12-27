@@ -108,7 +108,7 @@ namespace ComWinForm
             comPortSettingsView.ConnectRequested += ComPortSettingsView_ConnectRequested;
             comPortSettingsView.DisconnectRequested += ComPortSettingsView_DisconnectRequested;
             comPortSettingsView.ApplySettingsRequested += ComPortSettingsView_ApplySettingsRequested;
-            comPortSettingsView.SizeChanged += comPortSettingsView_SizeChanged;
+            comPortSettingsView.SizeChanged += ComPortSettingsView_SizeChanged;
             // 
             // ComMainForm
             // 

@@ -31,6 +31,7 @@ namespace ComWinForm.Controls
             grpDataReceiving = new GroupBox();
             rtbReceivedData = new RichTextBox();
             panel1 = new Panel();
+            chkShowTimeStamp = new CheckBox();
             lblActivityStatus = new Label();
             cboReceiveMode = new ComboBox();
             btnClearReceived = new Button();
@@ -69,6 +70,7 @@ namespace ComWinForm.Controls
             // 
             // panel1
             // 
+            panel1.Controls.Add(chkShowTimeStamp);
             panel1.Controls.Add(lblActivityStatus);
             panel1.Controls.Add(cboReceiveMode);
             panel1.Controls.Add(btnClearReceived);
@@ -79,13 +81,29 @@ namespace ComWinForm.Controls
             panel1.Size = new Size(444, 30);
             panel1.TabIndex = 22;
             // 
+            // chkShowTimeStamp
+            // 
+            chkShowTimeStamp.AutoSize = true;
+            chkShowTimeStamp.CheckAlign = ContentAlignment.MiddleRight;
+            chkShowTimeStamp.Checked = true;
+            chkShowTimeStamp.CheckState = CheckState.Checked;
+            chkShowTimeStamp.Cursor = Cursors.Hand;
+            chkShowTimeStamp.Dock = DockStyle.Right;
+            chkShowTimeStamp.Location = new Point(175, 3);
+            chkShowTimeStamp.Name = "chkShowTimeStamp";
+            chkShowTimeStamp.Padding = new Padding(0, 0, 5, 0);
+            chkShowTimeStamp.Size = new Size(95, 24);
+            chkShowTimeStamp.TabIndex = 18;
+            chkShowTimeStamp.Text = "Time Stamp";
+            chkShowTimeStamp.TextAlign = ContentAlignment.MiddleRight;
+            chkShowTimeStamp.UseVisualStyleBackColor = true;
+            // 
             // lblActivityStatus
             // 
-            lblActivityStatus.Dock = DockStyle.Fill;
             lblActivityStatus.ForeColor = Color.DimGray;
             lblActivityStatus.Location = new Point(3, 3);
             lblActivityStatus.Name = "lblActivityStatus";
-            lblActivityStatus.Size = new Size(242, 24);
+            lblActivityStatus.Size = new Size(90, 24);
             lblActivityStatus.TabIndex = 16;
             lblActivityStatus.Text = "Ready";
             lblActivityStatus.TextAlign = ContentAlignment.MiddleLeft;
@@ -97,9 +115,9 @@ namespace ComWinForm.Controls
             cboReceiveMode.DropDownStyle = ComboBoxStyle.DropDownList;
             cboReceiveMode.FormattingEnabled = true;
             cboReceiveMode.Items.AddRange(new object[] { "ASCII", "Hex" });
-            cboReceiveMode.Location = new Point(245, 3);
+            cboReceiveMode.Location = new Point(270, 3);
             cboReceiveMode.Name = "cboReceiveMode";
-            cboReceiveMode.Size = new Size(121, 23);
+            cboReceiveMode.Size = new Size(96, 23);
             cboReceiveMode.TabIndex = 17;
             // 
             // btnClearReceived
@@ -125,6 +143,7 @@ namespace ComWinForm.Controls
             Size = new Size(460, 264);
             grpDataReceiving.ResumeLayout(false);
             panel1.ResumeLayout(false);
+            panel1.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -136,6 +155,7 @@ namespace ComWinForm.Controls
         private Button btnClearReceived;
         private Label lblActivityStatus;
         private ComboBox cboReceiveMode;
+        private CheckBox chkShowTimeStamp;
     }
 }
 
