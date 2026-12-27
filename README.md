@@ -10,6 +10,10 @@ A reusable .NET library for serial port communication, connection management, an
 
 The repository also includes **TooPayZ ComWinForm**, a Windows Forms interface built on top of ComCore.
 
+## Repository
+
+[TooPayZ/CSnet_AllComPort](https://github.com/TooPayZ/CSnet_AllComPort)
+
 ## Projects
 
 | Project | Description |
@@ -337,10 +341,6 @@ ComCore is independent of Windows Forms and can be used directly by other .NET a
 ComCore provides serial communication infrastructure for devices using interfaces such as RS232, RS485, RS422, and UART.
 
 The library focuses on serial communication, connection management, and message handling. It does not itself provide a Modbus protocol implementation.
-
-## Repository
-
-[TooPayZ/CSnet_AllComPort](https://github.com/TooPayZ/CSnet_AllComPort)
 
 ## License
 
