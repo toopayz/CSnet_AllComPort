@@ -39,7 +39,8 @@ Invoke-DotNet @(
     "build",
     $solution,
     "--configuration", "Release",
-    "-p:EnableWindowsTargeting=true"
+    "-p:EnableWindowsTargeting=true",
+	"-p:RestoreSources=https://api.nuget.org/v3/index.json"
 )
 
 New-Item -ItemType Directory -Force $artifactsRoot | Out-Null
@@ -70,6 +71,7 @@ foreach ($package in $packages) {
         "-p:PublishSingleFile=true",
         "-p:IncludeNativeLibrariesForSelfExtract=true",
         "-p:EnableWindowsTargeting=true",
+        "-p:RestoreSources=https://api.nuget.org/v3/index.json",
         "-o", $publishDir
     )
 
