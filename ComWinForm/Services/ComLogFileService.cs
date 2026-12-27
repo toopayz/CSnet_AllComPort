@@ -61,9 +61,17 @@ public sealed class ComLogFileService
         }
     }
 
-    public void Append(byte[] data, DateTime timestamp)
+    public void Append(byte[] data, DateTime timestamp, string receiveMode, string encodingName)
     {
         ArgumentNullException.ThrowIfNull(data);
+        ArgumentException.ThrowIfNullOrWhiteSpace(receiveMode);
+        ArgumentException.ThrowIfNullOrWhiteSpace(encodingName);
+
+        string content = receiveMode.Equals(
+            "HEX",
+            StringComparison.OrdinalIgnoreCase)
+            ? Convert.ToHexString(data)
+            : System.Text.Encoding.GetEncoding(encodingName).GetString(data);
 
         lock (_syncLock)
         {
@@ -73,7 +81,7 @@ public sealed class ComLogFileService
                 encoding: new System.Text.UTF8Encoding(false));
 
             writer.Write($"[{timestamp:yyyy-MM-dd HH:mm:ss.fff}] ");
-            writer.WriteLine(Convert.ToHexString(data));
+            writer.WriteLine(content);
         }
     }
 }

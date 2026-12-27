@@ -9,6 +9,7 @@ public partial class DataReceivingView : UserControl
 
 
     //  ------------------------------------------------------------------------------------------------
+    public string ReceiveMode => SelectedReceiveMode;
     public event EventHandler? ClearRequested;
     public event EventHandler? ReceiveModeChanged;
     public event EventHandler<bool>? ShowTimeStampChanged;

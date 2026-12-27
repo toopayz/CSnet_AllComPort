@@ -12,6 +12,7 @@ namespace ComWinForm;
 public partial class ComMainForm : Form
 {
     //  ----------------------------------------------------------------------------------------
+    private string _receiveMode = "ASCII";
     private readonly string _configurationFile;
     private int _previousSettingsHeight;
     private readonly IComConfigurationManager _configurationManager;
@@ -37,6 +38,7 @@ public partial class ComMainForm : Form
 
         InitializeComponent();
 
+        _receiveMode = dataReceivingView.ReceiveMode;
         _previousSettingsHeight = comPortSettingsView.Height;
         dataReceivingView.ClearRequested += DataReceivingView_ClearRequested;
         dataSendingView.SendRequested += DataSendingView_SendRequested;
@@ -381,7 +383,7 @@ public partial class ComMainForm : Form
         viewModel.AddReceivedMessage(e.Data, e.Timestamp);
 
         // Append the complete received message to this connection's log.
-        viewModel.AppendLog(e.Data, e.Timestamp);
+        viewModel.AppendLog(e.Data, e.Timestamp, _receiveMode);
 
         // Update the visible display only when this connection is selected.
         if (_selectedConnection?.ConnectionId == connection.ConnectionId)
@@ -464,6 +466,9 @@ public partial class ComMainForm : Form
 
     private void DataReceivingView_ReceiveModeChanged(object? sender, EventArgs e)
     {
+        // Keep the current receive mode for background logging.
+        _receiveMode = dataReceivingView.ReceiveMode;
+
         if (_selectedConnection is null)
             return;
 

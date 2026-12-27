@@ -146,14 +146,18 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(LogFilePath));
     }
 
-    public void AppendLog(byte[] data, DateTime timestamp)
+    public void AppendLog(byte[] data, DateTime timestamp, string receiveMode)
     {
         ArgumentNullException.ThrowIfNull(data);
 
         if (!StartLog || _logFileService is null)
             return;
 
-        _logFileService.Append(data, timestamp);
+        _logFileService.Append(
+            data,
+            timestamp,
+            receiveMode,
+            Settings.EncodingName);
     }
 
 
