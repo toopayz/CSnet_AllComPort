@@ -1,5 +1,3 @@
-using ComWinForm.Demo;
-
 namespace ComWinForm.Demo;
 
 internal static class Program

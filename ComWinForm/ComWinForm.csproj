@@ -35,7 +35,6 @@
 
 	<ItemGroup>
 		<None Include="..\README.md" Pack="true" PackagePath="\" />
-
 		<None Include="..\LICENSE" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
@@ -47,13 +46,11 @@
 
 	<!-- Add ComCore assembly to package -->
 	<Target Name="IncludeComCore" DependsOnTargets="Build">
-
 		<ItemGroup>
 			<BuildOutputInPackage Include="$(TargetDir)ComCore.dll">
 				<TargetPath>ComCore.dll</TargetPath>
 			</BuildOutputInPackage>
 		</ItemGroup>
-
 	</Target>
 
 </Project>

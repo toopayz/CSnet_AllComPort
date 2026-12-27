@@ -1,4 +1,5 @@
 {
+  "ShowTimeLog": true,
   "Connections": [
     {
       "ConnectionId": "Device-01",

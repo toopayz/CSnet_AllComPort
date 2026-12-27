@@ -805,8 +805,8 @@ public sealed class ComPortService : IComPortService
 
         GC.SuppressFinalize(this);
     }
-   
 
 
+    //  ----------------------------------------------------------------------------------------
 }
 

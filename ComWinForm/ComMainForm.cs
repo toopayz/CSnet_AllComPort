@@ -3,8 +3,6 @@ using ComCore.Configuration;
 using ComCore.Enums;
 using ComCore.Interfaces;
 using ComCore.Models;
-using ComWinForm.Configuration;
-using ComWinForm.Controls;
 using ComWinForm.Forms;
 using ComWinForm.Models;
 using ComWinForm.Services;
@@ -14,6 +12,7 @@ namespace ComWinForm;
 public partial class ComMainForm : Form
 {
     //  ----------------------------------------------------------------------------------------
+    private string _receiveMode = "ASCII";
     private readonly string _configurationFile;
     private int _previousSettingsHeight;
     private readonly IComConfigurationManager _configurationManager;
@@ -29,20 +28,25 @@ public partial class ComMainForm : Form
 
 
     //  ----------------------------------------------------------------------------------------
-    public ComMainForm(IComConfigurationManager configurationManager, string? configurationFile = null)
+    public ComMainForm(IComConfigurationManager configurationManager, string configurationFile)
     {
         ArgumentNullException.ThrowIfNull(configurationManager);
+        ArgumentException.ThrowIfNullOrWhiteSpace(configurationFile);
+
         _configurationManager = configurationManager;
-        _configurationFile = string.IsNullOrWhiteSpace(configurationFile)
-            ? AppConfigurationPaths.ConfigurationFile
-            : Path.GetFullPath(configurationFile);
+        _configurationFile = Path.GetFullPath(configurationFile);
 
         InitializeComponent();
 
+        _receiveMode = dataReceivingView.ReceiveMode;
         _previousSettingsHeight = comPortSettingsView.Height;
         dataReceivingView.ClearRequested += DataReceivingView_ClearRequested;
         dataSendingView.SendRequested += DataSendingView_SendRequested;
         dataReceivingView.ReceiveModeChanged += DataReceivingView_ReceiveModeChanged;
+        dataReceivingView.ShowTimeStampChanged += DataReceivingView_ShowTimeStampChanged;
+        dataReceivingView.CopyLogFileRequested += DataReceivingView_CopyLogFileRequested;
+        dataReceivingView.NewLogRequested += DataReceivingView_NewLogRequested;
+        dataReceivingView.StartLogChanged += DataReceivingView_StartLogChanged;
     }
 
     private async void ComMainForm_Load(object? sender, EventArgs e)
@@ -54,6 +58,8 @@ public partial class ComMainForm : Form
         {
             // Load or create JSON configuration and initialize COM connections.
             await _configurationManager.LoadAsync(_configurationFile);
+
+            dataReceivingView.SetShowTimeStamp(_configurationManager.ShowTimeLog);
 
             // Initialize connection controller.
             _connectionController = new ComConnectionController(_configurationManager);
@@ -78,6 +84,12 @@ public partial class ComMainForm : Form
             connectionListView.Enabled = true;
             _connectionController.DataReceived += ConnectionController_DataReceived;
             _connectionController.MessageReceived += ConnectionController_MessageReceived;
+
+            // Initialize an independent log file service for each connection.
+            foreach (ConnectionViewModel viewModel in ConnectionController.Connections)
+            {
+                viewModel.InitializeLog(AppContext.BaseDirectory);
+            }
         }
         catch (Exception ex)
         {
@@ -173,6 +185,9 @@ public partial class ComMainForm : Form
             dataSendingView.SetCommands([]);
             dataSendingView.SetCommunicationMode(CommunicationMode.Text);
             dataSendingView.Enabled = false;
+
+            dataReceivingView.SetLogFilePath(string.Empty);
+            dataReceivingView.SetStartLog(false);
             return;
         }
 
@@ -187,13 +202,43 @@ public partial class ComMainForm : Form
         dataSendingView.SetCommunicationMode(_selectedConnection.Settings.CommunicationMode);
         dataSendingView.Enabled = true;
 
+        // Restore logging settings for the selected connection.
+        dataReceivingView.SetLogFilePath(_selectedConnection.LogFilePath);
+        dataReceivingView.SetStartLog(_selectedConnection.StartLog);
+
         // Display previously received data for the selected connection.
-        dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+        //dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+        dataReceivingView.RefreshMessages(_selectedConnection.ReceivedMessages, _configurationManager.ShowTimeLog);
     }
 
     private void DataReceivingView_ClearRequested(object? sender, EventArgs e)
     {
         _selectedConnection?.ClearReceivedData();
+    }
+
+    private async void DataReceivingView_ShowTimeStampChanged(object? sender, bool showTimeStamp)
+    {
+        try
+        {
+            await _configurationManager.UpdateShowTimeLogAsync(showTimeStamp);
+
+            if (_selectedConnection is not null)
+            {
+                dataReceivingView.RefreshMessages(
+                    _selectedConnection.ReceivedMessages,
+                    _configurationManager.ShowTimeLog);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Configuration Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+
+            dataReceivingView.SetShowTimeStamp(_configurationManager.ShowTimeLog);
+        }
     }
 
 
@@ -321,18 +366,32 @@ public partial class ComMainForm : Form
                 connection.ConnectionId,
                 e.Data,
                 e.Timestamp));
-
-        // Update the visible display only when this connection is selected.
-        if (_selectedConnection?.ConnectionId == connection.ConnectionId)
-        {
-            dataReceivingView.RefreshData(viewModel.ReceivedData);
-        }
     }
 
     private void ConnectionController_MessageReceived(object? sender, ComMessageReceivedEventArgs e)
     {
         if (sender is not IComPortService connection)
             return;
+
+        ConnectionViewModel? viewModel = ConnectionController.Connections
+            .FirstOrDefault(x => x.ConnectionId == connection.ConnectionId);
+
+        if (viewModel is null)
+            return;
+
+        // Store the complete received message and its timestamp.
+        viewModel.AddReceivedMessage(e.Data, e.Timestamp);
+
+        // Append the complete received message to this connection's log.
+        viewModel.AppendLog(e.Data, e.Timestamp, _receiveMode);
+
+        // Update the visible display only when this connection is selected.
+        if (_selectedConnection?.ConnectionId == connection.ConnectionId)
+        {
+            dataReceivingView.RefreshMessages(
+                viewModel.ReceivedMessages,
+                _configurationManager.ShowTimeLog);
+        }
 
         ConnectionMessageReceived?.Invoke(
             this,
@@ -407,13 +466,18 @@ public partial class ComMainForm : Form
 
     private void DataReceivingView_ReceiveModeChanged(object? sender, EventArgs e)
     {
+        // Keep the current receive mode for background logging.
+        _receiveMode = dataReceivingView.ReceiveMode;
+
         if (_selectedConnection is null)
             return;
 
-        dataReceivingView.RefreshData(_selectedConnection.ReceivedData);
+        dataReceivingView.RefreshMessages(
+            _selectedConnection.ReceivedMessages,
+            _configurationManager.ShowTimeLog);
     }
 
-    private void comPortSettingsView_SizeChanged(object sender, EventArgs e)
+    private void ComPortSettingsView_SizeChanged(object sender, EventArgs e)
     {
         int heightDifference = comPortSettingsView.Height - _previousSettingsHeight;
 
@@ -426,5 +490,46 @@ public partial class ComMainForm : Form
             _previousSettingsHeight = comPortSettingsView.Height;
         }
     }
-}
 
+
+    //  ----------------------------------------------------------------------------------------
+    private void DataReceivingView_CopyLogFileRequested(object? sender, EventArgs e)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        string logFilePath = _selectedConnection.LogFilePath;
+
+        if (string.IsNullOrWhiteSpace(logFilePath))
+            return;
+
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => Clipboard.SetText(logFilePath));
+            return;
+        }
+
+        Clipboard.SetText(logFilePath);
+    }
+
+    private void DataReceivingView_NewLogRequested(object? sender, EventArgs e)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        _selectedConnection.CreateNewLog();
+
+        dataReceivingView.SetLogFilePath(_selectedConnection.LogFilePath);
+    }
+
+    private void DataReceivingView_StartLogChanged(object? sender, bool enabled)
+    {
+        if (_selectedConnection is null)
+            return;
+
+        _selectedConnection.StartLog = enabled;
+    }
+
+
+    //  ----------------------------------------------------------------------------------------
+}
