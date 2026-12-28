@@ -36,6 +36,7 @@ jobs:
 
           $releaseArgs = @(
               $tag
+              "artifacts/ComCore.Console-win-x64.zip"
               "artifacts/ComWinForm.Apps-win-x64.zip"
               "artifacts/ComWinForm.Demo-win-x64.zip"
               "--title"

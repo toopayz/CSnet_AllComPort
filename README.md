@@ -2,7 +2,7 @@
   <img src="docs/Images/banner.webp" alt="CSnet_AllComPort Banner" width="100%">
 </p>
 
-# TooPayZ AllComPort [2026-12-27]
+# TooPayZ AllComPort [2026-12-28_v1.0.10]
 
 A reusable .NET library for serial port communication, connection management, and configurable message handling.
 
@@ -29,8 +29,8 @@ The repository also includes **TooPayZ ComWinForm**, a Windows Forms interface b
 - Multiple serial port connection management.
 - Independent connection identification.
 - Asynchronous connection lifecycle management.
-- Configurable serial communication settings.
-- Text and binary communication modes.
+- Configurable baud rate, data bits, parity, and stop bits.
+- Text, ASCII, and HEX communication modes.
 - Configurable text encoding.
 - Independent transmit and receive terminators.
 - Raw data and message-based receive events.
@@ -46,6 +46,11 @@ The repository also includes **TooPayZ ComWinForm**, a Windows Forms interface b
 - Data sending and receiving interfaces.
 - Integration with ComCore connection management.
 - Persistent configuration support.
+- Multiple COM connection support in the Windows Forms applications.
+- Configurable receive terminators and idle timeout.
+- External TXT logging for received messages.
+- Independent logging controls for each connection.
+- Timestamped log entries.
 
 ## Features
 

@@ -10,9 +10,13 @@ $runtime = "win-x64"
 
 $packages = @(
     @{
+        Name = "ComCore.Console"
+        Project = "ComCore.Console\ComCore.Console.csproj"
+    },
+    @{
         Name = "ComWinForm.Apps"
         Project = "ComWinForm.Apps\ComWinForm.Apps.csproj"
-        Config = "Configurations\ComConfig.json"
+        Config = "Config\ComConfig.json"
     },
     @{
         Name = "ComWinForm.Demo"
@@ -50,7 +54,9 @@ foreach ($package in $packages) {
     $project = Join-Path $repoRoot $package.Project
     $publishDir = Join-Path $artifactsRoot $name
     $zipPath = Join-Path $artifactsRoot "$name-$runtime.zip"
-    $configPath = Join-Path $publishDir $package.Config
+	if ($package.ContainsKey("Config")) {
+		$configPath = Join-Path $publishDir $package.Config
+	}
 
     Write-Host "`n=== Publishing $name ===" -ForegroundColor Cyan
 
@@ -74,10 +80,10 @@ foreach ($package in $packages) {
         "-p:RestoreSources=https://api.nuget.org/v3/index.json",
         "-o", $publishDir
     )
-
-    if (-not (Test-Path $configPath)) {
-        throw "Configuration file missing: $configPath"
-    }
+	
+	if ($configPath -and -not (Test-Path $configPath)) {
+		throw "Configuration file missing: $configPath"
+	}
 
     # Remove debug symbols from distribution
     Get-ChildItem $publishDir -Filter "*.pdb" -File -Recurse |
