@@ -1,21 +1,43 @@
-## TooPayZ.ComWinForm v1.0.10
+# CSnet AllComPort v1.0.10
 
-### New Features
-- Added external TXT logging for received COM port messages.
-- Added independent logging controls for each connection.
-- Added ASCII and HEX logging support.
-- Added timestamped log entries.
-- Added New Log and Copy File Path actions.
+## Windows Application Release
 
-### Improvements
-- Improved thread safety when accessing the selected receive mode.
-- Maintained independent log files for multiple COM connections.
+This release provides three self-contained Windows applications for COM port communication and testing.
 
-### Package
+### Downloads
+
+| Application | Description |
+|---|---|
+| **ComCore.Console** | Console application for testing serial port communication. |
+| **ComWinForm.Apps** | Windows Forms application for managing and monitoring COM port connections. |
+| **ComWinForm.Demo** | Demonstration application showcasing ComWinForm integration. |
+
+### Features
+
+- Serial communication through COM ports.
+- Configurable baud rate, data bits, parity, and stop bits.
+- Text, ASCII, and HEX communication modes.
+- Configurable receive terminators and idle timeout.
+- Multiple COM connection support in the Windows Forms applications.
+- External TXT logging for received messages.
+- Independent logging controls for each connection.
+- Timestamped log entries.
+
+### Runtime
+
+- Platform: Windows x64
+- .NET: 10
+- Deployment: Self-contained (no separate .NET Runtime installation required)
+
+### Package Information
+
+- NuGet: `TooPayZ.ComCore`
 - NuGet: `TooPayZ.ComWinForm`
-- Version: `1.0.10`
 - License: MIT
 
-### Requirements
-- .NET 10
-- Windows
+### Installation
+
+1. Download the ZIP file for the application you want.
+2. Extract the ZIP file.
+3. Run the application executable.
+
